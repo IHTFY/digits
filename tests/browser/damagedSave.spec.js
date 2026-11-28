@@ -51,3 +51,33 @@ test('a save that does not parse falls back to the legacy save', async ({ page }
 		.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('digits:20261001') ?? 'null')))
 		.toEqual(legacy);
 });
+
+test('progress from another tab is kept when another puzzle in its save is damaged', async ({
+	page
+}) => {
+	await openWith(page, {});
+	await expect(page.locator('.number-button:not([hidden])')).toHaveCount(6);
+	const games = await page.evaluate(() =>
+		JSON.parse(localStorage.getItem('digits:20261001') ?? 'null')
+	);
+	const other = puzzle();
+	combine(other, 0, 'plus', 1);
+	games[1] = { ...other, revision: { number: 1, id: 'other-tab' } };
+	games[0].stars = 4;
+	const newValue = JSON.stringify(games);
+	await page.evaluate((newValue) => {
+		localStorage.setItem('digits:20261001', newValue);
+		window.dispatchEvent(
+			new StorageEvent('storage', { key: 'digits:20261001', newValue, storageArea: localStorage })
+		);
+	}, newValue);
+	await expect(page.locator('.puzzle-tab')).toHaveText(['51', '72', '294', '338', '404']);
+	await page.locator('.puzzle-tab').nth(1).click();
+	await expect(page.locator('.equation-row')).toHaveCount(1);
+	// The tab writes back its own valid first puzzle along with the other tab's progress.
+	const stored = await page.evaluate(() =>
+		JSON.parse(localStorage.getItem('digits:20261001') ?? 'null')
+	);
+	expect(stored[0].stars).toBe(0);
+	expect(stored[1].history).toHaveLength(2);
+});

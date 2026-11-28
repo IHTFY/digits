@@ -140,22 +140,22 @@ export function isSavedGame(value) {
 }
 
 /**
- * Today's puzzles from the stored saves, newest first: each puzzle comes from the first
- * save holding a valid copy of it, so damage to one puzzle or to the newest save keeps
- * the rest. A save that doesn't parse or isn't five puzzles is skipped.
- * @param {import('./game.js').Puzzle[]} fresh
+ * The puzzles in the stored saves, newest first: each puzzle comes from the first save
+ * holding a valid copy of it, else from `fallback`, so damage to one puzzle or to the
+ * newest save keeps the rest. A save that doesn't parse or isn't five puzzles is skipped.
+ * @param {import('./game.js').Puzzle[]} fallback
  * @param {(string | null)[]} stored
  */
-export function restoreSavedGame(fresh, stored) {
+export function restoreSavedGame(fallback, stored) {
 	const saves = stored.flatMap((raw) => {
 		try {
 			const value = JSON.parse(raw ?? 'null');
-			return Array.isArray(value) && value.length === fresh.length ? [value] : [];
+			return Array.isArray(value) && value.length === fallback.length ? [value] : [];
 		} catch {
 			return [];
 		}
 	});
-	return fresh.map((puzzle, index) => saves.map((save) => save[index]).find(isPuzzle) ?? puzzle);
+	return fallback.map((puzzle, index) => saves.map((save) => save[index]).find(isPuzzle) ?? puzzle);
 }
 
 /**
