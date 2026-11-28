@@ -252,3 +252,22 @@ test('a press held after an earlier tap during loading stays covered', async ({
 	await expect(switchAgain).not.toHaveAttribute('aria-label', /** @type {string} */ (label));
 	await context.close();
 });
+
+// A screen reader activates a control with a click alone (detail 0), with no press before it.
+test('a lone click during the launch only skips it', async ({ page }) => {
+	await page.addInitScript(installed);
+	await page.addInitScript(slow);
+	await page.goto('/');
+	await page.waitForFunction(
+		() => (document.getElementById('launch-fill')?.getAnimations().length ?? 0) > 0
+	);
+	const toggle = page.getByRole('button', { name: /^Switch to (dark|light) theme$/ });
+	const label = await toggle.getAttribute('aria-label');
+
+	await toggle.dispatchEvent('click');
+	await expect(page.locator('#launch')).toHaveCount(0, { timeout: 5000 });
+	await expect(toggle).toHaveAttribute('aria-label', /** @type {string} */ (label));
+
+	await toggle.click();
+	await expect(toggle).not.toHaveAttribute('aria-label', /** @type {string} */ (label));
+});

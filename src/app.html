@@ -99,7 +99,7 @@
 				};
 				// Drops the click guard of the last press; a new press replaces it.
 				let disarm = () => {};
-				// While the copy shows, a tap or key only skips it: nothing behind it reacts.
+				// While the copy shows, a tap, key, or click only skips it: nothing behind it reacts.
 				const swallow = (event) => {
 					event.preventDefault();
 					event.stopImmediatePropagation();
@@ -139,6 +139,8 @@
 				const during = { capture: true, signal: ended.signal };
 				addEventListener('pointerdown', swallow, during);
 				addEventListener('keydown', swallow, during);
+				// A screen reader activates a control with a click alone.
+				addEventListener('click', swallow, during);
 				// The game never stays hidden behind the copy if it fails to call launchExit, or the
 				// exit fails to start.
 				const fallback = setTimeout(end, 4000);
