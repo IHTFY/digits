@@ -1,7 +1,7 @@
 <script>
 	import { currentPuzzleIndex, puzzleData } from '#lib/stores.js';
 	import { getDateSeed, levelFor } from '#lib/utils.js';
-	import { isSavedGame, mergeSavedGames, parseTabIndex } from '#lib/savedGame.js';
+	import { mergeSavedGames, parseTabIndex, restoreSavedGame } from '#lib/savedGame.js';
 	import { removeOldDays } from '#lib/dayStorage.js';
 	import { onMount } from 'svelte';
 	import { get } from 'svelte/store';
@@ -21,16 +21,10 @@
 	const level = $derived(levelFor(totalStars));
 	/** @param {string | null} raw */
 	function mergeStoredGame(raw) {
-		try {
-			const saved = JSON.parse(raw ?? 'null');
-			if (isSavedGame(saved)) {
-				const current = get(puzzleData);
-				const merged = mergeSavedGames(current, saved);
-				if (JSON.stringify(merged) !== JSON.stringify(current)) puzzleData.set(merged);
-			}
-		} catch {
-			/* Keep this tab's progress if the stored save is damaged. */
-		}
+		const current = get(puzzleData);
+		// A damaged puzzle in the stored save keeps this tab's copy of it.
+		const merged = mergeSavedGames(current, restoreSavedGame(current, [raw]));
+		if (JSON.stringify(merged) !== JSON.stringify(current)) puzzleData.set(merged);
 	}
 	function saveProgress() {
 		try {
@@ -49,12 +43,14 @@
 			/* Storage is unavailable; there is nothing to clean up. */
 		}
 		try {
-			const saved = JSON.parse(
-				localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey) ?? 'null'
+			puzzleData.set(
+				restoreSavedGame(get(puzzleData), [
+					localStorage.getItem(storageKey),
+					localStorage.getItem(legacyStorageKey)
+				])
 			);
-			if (isSavedGame(saved)) puzzleData.set(saved);
 		} catch {
-			/* Start today's puzzles if saved data is unavailable or damaged. */
+			/* Start today's puzzles if saved data is unavailable. */
 		}
 		try {
 			currentPuzzleIndex.set(parseTabIndex(localStorage.getItem(tabKey)));

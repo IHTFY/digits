@@ -140,6 +140,62 @@ export function isSavedGame(value) {
 }
 
 /**
+ * The puzzles in the stored saves, newest first: each puzzle comes from the first save
+ * holding a valid copy of it, else from `fallback`, so damage to one puzzle or to the
+ * newest save keeps the rest. A save that doesn't parse or isn't five puzzles is skipped.
+ * @param {import('./game.js').Puzzle[]} fallback
+ * @param {(string | null)[]} stored
+ */
+export function restoreSavedGame(fallback, stored) {
+	const saves = stored.flatMap((raw) => {
+		try {
+			const value = JSON.parse(raw ?? 'null');
+			return Array.isArray(value) && value.length === fallback.length ? [value] : [];
+		} catch {
+			return [];
+		}
+	});
+	return fallback.map((puzzle, index) => {
+		const saved = saves.map((save) => save[index]).find(isPuzzle);
+		return saved ? restorable(saved) : puzzle;
+	});
+}
+
+/**
+ * The stored puzzle as saved, or only the fields the game uses when extra data in it
+ * would make saving it again or changing it throw. Copying only then keeps a valid save
+ * byte for byte, so tabs don't overwrite each other's equal copies.
+ * @param {import('./game.js').Puzzle} puzzle
+ * @returns {import('./game.js').Puzzle}
+ */
+function restorable(puzzle) {
+	try {
+		JSON.stringify(structuredClone(puzzle));
+		return puzzle;
+	} catch {
+		const { numList, target, stars, history, solution, revealed, distance, revision } = puzzle;
+		return {
+			numList: [...numList],
+			target,
+			stars,
+			history: history.map((step) => ({
+				firstNum: step.firstNum,
+				firstIndex: step.firstIndex,
+				operation: step.operation,
+				secondNum: step.secondNum,
+				secondIndex: step.secondIndex,
+				result: step.result,
+				numsState: [...step.numsState]
+			})),
+			solution: [...solution],
+			revealed,
+			distance,
+			...(revision && { revision: { number: revision.number, id: revision.id } })
+		};
+	}
+}
+
+/**
  * Higher revisions win per puzzle, including undo and reset. Concurrent edits use the
  * edit ID to pick the same winner in every tab. Old saves have revision zero;
  * their serialized value breaks ties when neither puzzle has an edit ID.
