@@ -140,6 +140,25 @@ export function isSavedGame(value) {
 }
 
 /**
+ * Today's puzzles from the stored saves, newest first: each puzzle comes from the first
+ * save holding a valid copy of it, so damage to one puzzle or to the newest save keeps
+ * the rest. A save that doesn't parse or isn't five puzzles is skipped.
+ * @param {import('./game.js').Puzzle[]} fresh
+ * @param {(string | null)[]} stored
+ */
+export function restoreSavedGame(fresh, stored) {
+	const saves = stored.flatMap((raw) => {
+		try {
+			const value = JSON.parse(raw ?? 'null');
+			return Array.isArray(value) && value.length === fresh.length ? [value] : [];
+		} catch {
+			return [];
+		}
+	});
+	return fresh.map((puzzle, index) => saves.map((save) => save[index]).find(isPuzzle) ?? puzzle);
+}
+
+/**
  * Higher revisions win per puzzle, including undo and reset. Concurrent edits use the
  * edit ID to pick the same winner in every tab. Old saves have revision zero;
  * their serialized value breaks ties when neither puzzle has an edit ID.

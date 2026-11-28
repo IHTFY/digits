@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { combine, createStep, undo } from '../src/lib/game.js';
-import { isSavedGame, mergeSavedGames, parseTabIndex } from '../src/lib/savedGame.js';
+import {
+	isSavedGame,
+	mergeSavedGames,
+	parseTabIndex,
+	restoreSavedGame
+} from '../src/lib/savedGame.js';
 
 function savedGame() {
 	return Array.from({ length: 5 }, () => ({
@@ -243,4 +248,49 @@ test('malformed puzzle revisions are rejected', () => {
 		Object.assign(games[0], { revision });
 		assert.equal(isSavedGame(games), false);
 	}
+});
+
+test('one damaged puzzle starts fresh without discarding the others', () => {
+	const fresh = savedGame();
+	const games = savedGame();
+	games[0].stars = 4;
+	combine(games[1], 0, 'plus', 1);
+	const restored = restoreSavedGame(fresh, [JSON.stringify(games), null]);
+	assert.deepEqual(restored[0], fresh[0]);
+	assert.deepEqual(restored[1], games[1]);
+	assert.equal(restored[1].history.length, 2);
+});
+
+test('a save that does not parse falls back to the legacy save', () => {
+	const fresh = savedGame();
+	const legacy = savedGame();
+	combine(legacy[2], 0, 'plus', 1);
+	const current = JSON.stringify(savedGame()).slice(0, -20);
+	assert.deepEqual(restoreSavedGame(fresh, [current, JSON.stringify(legacy)]), legacy);
+});
+
+test('each puzzle comes from the newest save with a valid copy', () => {
+	const fresh = savedGame();
+	const current = savedGame();
+	const legacy = savedGame();
+	combine(current[0], 0, 'plus', 1);
+	combine(legacy[0], 0, 'times', 1);
+	current[1].stars = 4;
+	combine(legacy[1], 0, 'plus', 1);
+	const restored = restoreSavedGame(fresh, [JSON.stringify(current), JSON.stringify(legacy)]);
+	assert.deepEqual(restored[0], current[0]);
+	assert.deepEqual(restored[1], legacy[1]);
+	assert.deepEqual(restored.slice(2), current.slice(2));
+});
+
+test('missing, non-array, and wrong-length saves leave the fresh puzzles', () => {
+	const fresh = savedGame();
+	const four = JSON.stringify(savedGame().slice(0, 4));
+	for (const stored of [
+		[null, null],
+		['null', '{}'],
+		[four, '[1,2,3,4,5]'],
+		['{', '']
+	])
+		assert.deepEqual(restoreSavedGame(fresh, stored), fresh);
 });
