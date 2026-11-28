@@ -295,18 +295,22 @@ test('missing, non-array, and wrong-length saves leave the fresh puzzles', () =>
 		assert.deepEqual(restoreSavedGame(fresh, stored), fresh);
 });
 
-test('a puzzle too deeply nested to save again starts fresh and the rest are kept as stored', () => {
-	const fresh = savedGame();
+test('a puzzle too deeply nested to save again keeps its progress without the extra data', () => {
 	const games = savedGame();
+	combine(games[0], 0, 'plus', 1);
 	combine(games[1], 0, 'plus', 1);
+	games[0].revision = { number: 1, id: 'edit' };
 	const stored = JSON.parse(JSON.stringify(games));
 	stored[0].extra = 'deep';
+	stored[0].history[0].extra = 'deep';
+	stored[0].revision.extra = 'deep';
 	stored[1].extra = 'kept';
-	// Nesting deep enough to overflow JSON.stringify.
+	// Nesting deep enough to overflow JSON.stringify and structuredClone.
 	const deep = `${'{"deep":'.repeat(20000)}{}${'}'.repeat(20000)}`;
-	const raw = JSON.stringify(stored).replace('"deep"', deep);
-	const restored = restoreSavedGame(fresh, [raw]);
-	assert.deepEqual(restored[0], fresh[0]);
+	const raw = JSON.stringify(stored).replaceAll('"deep"', deep);
+	const restored = restoreSavedGame(savedGame(), [raw]);
+	assert.deepEqual(restored[0], games[0]);
+	// A puzzle that can be saved again is kept exactly as stored.
 	assert.deepEqual(restored.slice(1), stored.slice(1));
-	assert.doesNotThrow(() => JSON.stringify(restored));
+	assert.doesNotThrow(() => JSON.stringify(structuredClone(restored)));
 });

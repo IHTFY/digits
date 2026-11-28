@@ -155,23 +155,43 @@ export function restoreSavedGame(fallback, stored) {
 			return [];
 		}
 	});
-	return fallback.map(
-		(puzzle, index) => saves.map((save) => save[index]).find(isRestorable) ?? puzzle
-	);
+	return fallback.map((puzzle, index) => {
+		const saved = saves.map((save) => save[index]).find(isPuzzle);
+		return saved ? restorable(saved) : puzzle;
+	});
 }
 
 /**
- * A valid puzzle that can be saved again: extra data nested deep enough to make
- * JSON.stringify throw would stop every later save.
- * @param {unknown} value @returns {value is import('./game.js').Puzzle}
+ * The stored puzzle as saved, or only the fields the game uses when extra data in it
+ * would make saving it again or changing it throw. Copying only then keeps a valid save
+ * byte for byte, so tabs don't overwrite each other's equal copies.
+ * @param {import('./game.js').Puzzle} puzzle
+ * @returns {import('./game.js').Puzzle}
  */
-function isRestorable(value) {
-	if (!isPuzzle(value)) return false;
+function restorable(puzzle) {
 	try {
-		JSON.stringify(value);
-		return true;
+		JSON.stringify(structuredClone(puzzle));
+		return puzzle;
 	} catch {
-		return false;
+		const { numList, target, stars, history, solution, revealed, distance, revision } = puzzle;
+		return {
+			numList: [...numList],
+			target,
+			stars,
+			history: history.map((step) => ({
+				firstNum: step.firstNum,
+				firstIndex: step.firstIndex,
+				operation: step.operation,
+				secondNum: step.secondNum,
+				secondIndex: step.secondIndex,
+				result: step.result,
+				numsState: [...step.numsState]
+			})),
+			solution: [...solution],
+			revealed,
+			distance,
+			...(revision && { revision: { number: revision.number, id: revision.id } })
+		};
 	}
 }
 
