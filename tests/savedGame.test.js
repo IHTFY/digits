@@ -294,3 +294,19 @@ test('missing, non-array, and wrong-length saves leave the fresh puzzles', () =>
 	])
 		assert.deepEqual(restoreSavedGame(fresh, stored), fresh);
 });
+
+test('restored puzzles keep only the fields the game uses', () => {
+	const games = savedGame();
+	combine(games[0], 0, 'plus', 1);
+	games[1].revision = { number: 2, id: 'edit' };
+	const stored = JSON.parse(JSON.stringify(games));
+	stored[0].extra = 'x';
+	stored[0].history[0].extra = 'x';
+	stored[1].revision.extra = 'x';
+	// Nesting deep enough to overflow JSON.stringify if it were kept.
+	const deep = `${'{"deep":'.repeat(20000)}{}${'}'.repeat(20000)}`;
+	const raw = JSON.stringify(stored).replaceAll('"extra":"x"', `"extra":${deep}`);
+	const restored = restoreSavedGame(savedGame(), [raw]);
+	assert.deepEqual(restored, games);
+	assert.doesNotThrow(() => JSON.stringify(restored));
+});

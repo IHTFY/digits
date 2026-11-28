@@ -155,7 +155,36 @@ export function restoreSavedGame(fallback, stored) {
 			return [];
 		}
 	});
-	return fallback.map((puzzle, index) => saves.map((save) => save[index]).find(isPuzzle) ?? puzzle);
+	return fallback.map((puzzle, index) => {
+		const saved = saves.map((save) => save[index]).find(isPuzzle);
+		return saved ? copyPuzzle(saved) : puzzle;
+	});
+}
+
+/**
+ * Only the fields the game uses, so unknown data in a save can't break saving it again.
+ * @param {import('./game.js').Puzzle} puzzle
+ * @returns {import('./game.js').Puzzle}
+ */
+function copyPuzzle({ numList, target, stars, history, solution, revealed, distance, revision }) {
+	return {
+		numList: [...numList],
+		target,
+		stars,
+		history: history.map((step) => ({
+			firstNum: step.firstNum,
+			firstIndex: step.firstIndex,
+			operation: step.operation,
+			secondNum: step.secondNum,
+			secondIndex: step.secondIndex,
+			result: step.result,
+			numsState: [...step.numsState]
+		})),
+		solution: [...solution],
+		revealed,
+		distance,
+		...(revision && { revision: { number: revision.number, id: revision.id } })
+	};
 }
 
 /**
