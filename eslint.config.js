@@ -111,8 +111,6 @@ export default defineConfig(
 	{
 		files: ['src/lib/getPuzzle.js'],
 		rules: {
-			'@typescript-eslint/no-unsafe-argument': 'off',
-			'@typescript-eslint/no-unsafe-assignment': 'off',
 			complexity: 'off',
 			'max-depth': 'off',
 			'sonarjs/cognitive-complexity': 'off'
@@ -122,10 +120,6 @@ export default defineConfig(
 		files: ['src/lib/logic.js'],
 		rules: {
 			'@typescript-eslint/ban-ts-comment': 'off',
-			'@typescript-eslint/no-unsafe-argument': 'off',
-			'@typescript-eslint/no-unsafe-assignment': 'off',
-			'@typescript-eslint/no-unsafe-member-access': 'off',
-			'@typescript-eslint/no-unsafe-return': 'off',
 			'@typescript-eslint/restrict-template-expressions': 'off',
 			complexity: 'off',
 			'max-depth': 'off',
@@ -143,37 +137,9 @@ export default defineConfig(
 		}
 	},
 	{
-		files: ['src/lib/sound.js'],
-		rules: {
-			'@typescript-eslint/restrict-template-expressions': 'off'
-		}
-	},
-	{
-		files: ['src/lib/stores.js'],
-		rules: {
-			'@typescript-eslint/no-confusing-void-expression': 'off'
-		}
-	},
-	{
-		files: ['src/lib/utils.js'],
-		rules: {
-			'@typescript-eslint/no-unsafe-assignment': 'off',
-			'@typescript-eslint/no-unsafe-call': 'off',
-			'@typescript-eslint/no-unsafe-return': 'off',
-			'no-nested-ternary': 'off',
-			'sonarjs/no-nested-conditional': 'off'
-		}
-	},
-	{
 		files: ['src/routes/board.svelte'],
 		rules: {
 			'@typescript-eslint/no-unused-expressions': 'off'
-		}
-	},
-	{
-		files: ['src/routes/instructions.svelte'],
-		rules: {
-			'sonarjs/no-nested-conditional': 'off'
 		}
 	},
 	{

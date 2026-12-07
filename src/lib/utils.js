@@ -17,7 +17,7 @@ const getLegacyDateSeed = (date = new Date()) => getDateSeed(date) - 100;
 /**
  * A seeded PRNG
  * @param {number} a a seed number
- * @returns {function} a PRNG starting with the seeded random
+ * @returns {() => number} a PRNG starting with the seeded random
  */
 const mulberry32 = (a) => {
 	return () => {
@@ -33,43 +33,38 @@ const dateRandom = mulberry32(getLegacyDateSeed());
 
 /**
  * Get a random element from an array
- * @param {any[]} arr Any array
- * @returns {any} A random element from the array
+ * @template T
+ * @param {T[]} arr
+ * @returns {T}
  */
-const pickRandom = (arr, seeded = true) =>
-	arr.at(Math.floor((seeded ? dateRandom() : Math.random()) * arr.length));
-
-/**
- * Shuffle an array
- * @param {any[]} a The array to shuffle
- * @param {boolean} inplace If true, the array will be shuffled in place
- * @returns {any[]} The shuffled array
- */
-const shuffle = (a, inplace = false, seeded = true) => {
-	let arr = inplace ? a : [...a];
-	for (let i = arr.length - 1; i > 0; i--) {
-		const j = Math.floor((seeded ? dateRandom() : Math.random()) * (i + 1));
-		[arr[i], arr[j]] = [arr[j], arr[i]];
-	}
-	return arr;
-};
+const pickRandom = (arr) => arr[Math.floor(dateRandom() * arr.length)];
 
 /**
  * Get n random elements from an array
- * @param {any[]} arr Any array
- * @param {number} n Number of random elements to return
- * @returns {any[]} Random elements from the array
+ * @template T
+ * @param {T[]} arr
+ * @param {number} n
+ * @returns {T[]}
  */
-const getNRandElements = (arr, n) => shuffle([...arr]).slice(0, n);
+const getNRandElements = (arr, n) => {
+	const shuffled = [...arr];
+	for (let i = shuffled.length - 1; i > 0; i--) {
+		const j = Math.floor(dateRandom() * (i + 1));
+		[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+	}
+	return shuffled.slice(0, n);
+};
+
+const LEVELS = ['Beginner', 'Moving Up', 'Solid', 'Nice', 'Great', 'Amazing', 'Genius'];
 
 /**
  * The title for a day's total stars out of 15
  * @param {number} totalStars
  * @returns {string}
  */
-const levelFor = (totalStars) =>
-	['Beginner', 'Moving Up', 'Solid', 'Nice', 'Great', 'Amazing', 'Genius'][
-		totalStars === 15 ? 6 : totalStars === 14 ? 5 : Math.floor(totalStars / 3)
-	];
+const levelFor = (totalStars) => {
+	const index = totalStars >= 14 ? totalStars - 9 : Math.floor(totalStars / 3);
+	return LEVELS[index];
+};
 
 export { getDateSeed, getLegacyDateSeed, getNRandElements, levelFor, pickRandom };
