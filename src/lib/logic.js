@@ -29,10 +29,8 @@ const generateNumLists = (banks = NUMBERBANKS, quantity = 6) => {
  * @returns {number|null} The numeric result or null if invalid
  */
 const operate = (operator, a, b) => {
-	// @ts-ignore
-	a = parseInt(a);
-	// @ts-ignore
-	b = parseInt(b);
+	a = parseInt(String(a), 10);
+	b = parseInt(String(b), 10);
 	switch (operator) {
 		case 'plus':
 		case '+':

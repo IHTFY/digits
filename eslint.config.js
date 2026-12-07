@@ -29,7 +29,6 @@ export default defineConfig(
 			}
 		},
 		rules: {
-			'no-undef': 'off',
 			'@typescript-eslint/switch-exhaustiveness-check': [
 				'error',
 				{ allowDefaultCaseForExhaustiveSwitch: false, requireDefaultForNonUnion: true }
@@ -45,16 +44,18 @@ export default defineConfig(
 		}
 	},
 	{
-		// svelte-eslint-parser only builds typed virtual scripts for <script lang="ts">;
-		// JS Svelte components are type-checked by svelte-check instead.
+		// svelte-eslint-parser only builds typed virtual scripts for <script lang="ts">.
+		// JS Svelte components lose type-aware rules here (no-floating-promises,
+		// no-misused-promises, switch-exhaustiveness-check, the no-unsafe-* family,
+		// restrict-template-expressions, no-confusing-void-expression, and similar)
+		// and rely on svelte-check for type checking instead.
 		files: ['**/*.svelte'],
-		...ts.configs.disableTypeChecked
-	},
-	{
-		files: ['**/*.js', '**/*.mjs'],
+		...ts.configs.disableTypeChecked,
 		rules: {
-			// Checks TS `as` / `<T>` syntax, which does not exist in JS (JSDoc uses /** @type */).
-			'@typescript-eslint/consistent-type-assertions': 'off'
+			...ts.configs.disableTypeChecked.rules,
+			// ban-ts-comment only inspects comments before the first program node,
+			// so it misses @ts-nocheck inside Svelte <script> blocks.
+			'no-warning-comments': ['error', { terms: ['@ts-nocheck'], location: 'anywhere' }]
 		}
 	},
 	{
@@ -75,13 +76,17 @@ export default defineConfig(
 	{
 		files: [
 			'scripts/generate-icons.mjs',
+			'src/service-worker/index.js',
 			'tests/browser/crossTab.spec.js',
 			'tests/browser/launch.spec.js',
 			'tests/browser/resultsAd.spec.js',
 			'tests/savedGame.test.js'
 		],
 		rules: {
-			'@typescript-eslint/ban-ts-comment': ['error', { 'ts-nocheck': 'allow-with-description' }]
+			'@typescript-eslint/ban-ts-comment': [
+				'error',
+				{ 'ts-nocheck': 'allow-with-description', minimumDescriptionLength: 10 }
+			]
 		}
 	},
 	// Existing strict-lint exceptions, tracked in #ISSUE; clear per file.
@@ -124,7 +129,6 @@ export default defineConfig(
 	{
 		files: ['src/lib/logic.js'],
 		rules: {
-			'@typescript-eslint/ban-ts-comment': 'off',
 			'@typescript-eslint/restrict-template-expressions': 'off',
 			complexity: 'off',
 			'max-depth': 'off',
@@ -158,7 +162,6 @@ export default defineConfig(
 	{
 		files: ['src/service-worker/index.js'],
 		rules: {
-			'@typescript-eslint/ban-ts-comment': 'off',
 			'@typescript-eslint/no-unsafe-argument': 'off',
 			'@typescript-eslint/no-unsafe-call': 'off',
 			'@typescript-eslint/no-unsafe-member-access': 'off',

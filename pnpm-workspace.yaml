@@ -4,7 +4,6 @@ onlyBuiltDependencies:
 overrides:
   cross-spawn@<7.1.2: '7.1.2'
   minimatch@<11.0.10: '11.0.10'
-  terser@<5.51.4: '5.51.4'
 
 auditConfig:
   ignoreGhsas:
