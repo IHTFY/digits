@@ -1,6 +1,6 @@
 /// <reference types="@sveltejs/kit" />
 
-// @ts-nocheck -- lacks webworker lib types in jsconfig.json, tracked in #ISSUE
+// @ts-nocheck -- lacks webworker lib types in jsconfig.json, tracked in #64
 import { assets, immutable, prerendered } from '$app/manifest';
 import { version } from '$app/env';
 import { asset, resolve } from '$app/paths';

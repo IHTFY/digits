@@ -1,4 +1,4 @@
-// @ts-nocheck -- existing strict-lint exception, tracked in #ISSUE
+// @ts-nocheck -- existing strict-lint exception, tracked in #64
 import { test, expect } from '@playwright/test';
 
 test('independent progress survives a storage event queued while another tab plays', async ({

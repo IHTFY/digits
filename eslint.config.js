@@ -72,7 +72,7 @@ export default defineConfig(
 			'sonarjs/no-empty-collection': 'off'
 		}
 	},
-	// Existing checkJs exceptions, tracked in #ISSUE; clear per file.
+	// Existing checkJs exceptions, tracked in #64; clear per file.
 	{
 		files: [
 			'scripts/generate-icons.mjs',
@@ -89,7 +89,7 @@ export default defineConfig(
 			]
 		}
 	},
-	// Existing strict-lint exceptions, tracked in #ISSUE; clear per file.
+	// Existing strict-lint exceptions, tracked in #64; clear per file.
 	{
 		files: ['scripts/generate-icons.mjs'],
 		rules: {
