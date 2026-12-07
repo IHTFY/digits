@@ -98,15 +98,15 @@
 		<section class="guide-scoring" aria-labelledby="scoring-title">
 			<h3 id="scoring-title">Earn stars</h3>
 			<div class="guide-score-grid">
-				{#each [1, 2, 3] as count (count)}
+				{#each ['Within 25', 'Within 10', 'Exact match'] as label, index (label)}
+					{@const count = index + 1}
 					<div>
 						<span class="guide-stars" aria-label={`${count} stars`}>
-							{#each Array.from({ length: count }, (_, index) => index) as star (star)}<Star
+							{#each Array.from({ length: count }, (_, starIndex) => starIndex) as star (star)}<Star
 									size={16}
 									fill="currentColor"
 								/>{/each}
-						</span><strong>{count === 3 ? 'Exact match' : `Within ${count === 1 ? 25 : 10}`}</strong
-						>
+						</span><strong>{label}</strong>
 					</div>
 				{/each}
 			</div>

@@ -2,7 +2,8 @@ onlyBuiltDependencies:
   - '@sveltejs/kit'
 
 overrides:
-  minimatch@<11.0.1: '>=11.0.1'
+  cross-spawn@<7.1.2: '7.1.2'
+  minimatch@<11.0.10: '11.0.10'
 
 auditConfig:
   ignoreGhsas:
