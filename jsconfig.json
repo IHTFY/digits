@@ -14,12 +14,5 @@
 		"noImplicitOverride": true
 	},
 	"include": ["src", "tests", "scripts", "*"],
-	"exclude": [
-		"src/service-worker",
-		"scripts/generate-icons.mjs",
-		"tests/savedGame.test.js",
-		"tests/browser/crossTab.spec.js",
-		"tests/browser/launch.spec.js",
-		"tests/browser/resultsAd.spec.js"
-	]
+	"exclude": ["src/service-worker"]
 }
