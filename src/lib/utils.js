@@ -72,4 +72,4 @@ const levelFor = (totalStars) =>
 		totalStars === 15 ? 6 : totalStars === 14 ? 5 : Math.floor(totalStars / 3)
 	];
 
-export { getDateSeed, getLegacyDateSeed, getNRandElements, levelFor, pickRandom, shuffle };
+export { getDateSeed, getLegacyDateSeed, getNRandElements, levelFor, pickRandom };

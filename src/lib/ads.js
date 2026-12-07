@@ -7,7 +7,7 @@
 // before they show.
 const LOADER = import.meta.env?.VITE_ADS_LOADER || 'https://ihtfy.com/ads/v1.js';
 
-// The shared 300×250 display unit.
+/** @public The shared 300×250 display unit (imported dynamically by tests/ads.test.js). */
 export const AD_SLOT = '6470163205';
 
 // The screens that may hold an ad box. Play never does on a phone; the ad beside

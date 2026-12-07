@@ -282,7 +282,6 @@ const generatePuzzle = (
 
 export {
 	NUMBERBANKS,
-	OPERATORS,
 	PuzzleGenerationError,
 	generateNumLists,
 	generatePuzzle,
