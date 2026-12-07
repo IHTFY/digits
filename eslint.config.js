@@ -25,7 +25,8 @@ export default defineConfig(
 					allowDefaultProject: ['src/service-worker/*.js'],
 					defaultProject: 'jsconfig.json'
 				},
-				tsconfigRootDir: import.meta.dirname
+				tsconfigRootDir: import.meta.dirname,
+				extraFileExtensions: ['.svelte']
 			}
 		},
 		rules: {
@@ -44,17 +45,16 @@ export default defineConfig(
 		}
 	},
 	{
-		// svelte-eslint-parser only builds typed virtual scripts for <script lang="ts">.
-		// JS Svelte components lose type-aware rules here (no-floating-promises,
-		// no-misused-promises, switch-exhaustiveness-check, the no-unsafe-* family,
-		// restrict-template-expressions, no-confusing-void-expression, and similar)
-		// and rely on svelte-check for type checking instead.
+		// Run type-aware rules on JS Svelte components via ts.parser + projectService.
+		// ban-ts-comment only inspects comments before the first program node,
+		// so no-warning-comments blocks @ts-nocheck inside Svelte <script> blocks.
 		files: ['**/*.svelte'],
-		...ts.configs.disableTypeChecked,
+		languageOptions: {
+			parserOptions: {
+				parser: ts.parser
+			}
+		},
 		rules: {
-			...ts.configs.disableTypeChecked.rules,
-			// ban-ts-comment only inspects comments before the first program node,
-			// so it misses @ts-nocheck inside Svelte <script> blocks.
 			'no-warning-comments': ['error', { terms: ['@ts-nocheck'], location: 'anywhere' }]
 		}
 	},
@@ -94,6 +94,17 @@ export default defineConfig(
 		files: ['scripts/generate-icons.mjs'],
 		rules: {
 			'@typescript-eslint/restrict-template-expressions': 'off'
+		}
+	},
+	{
+		files: ['src/lib/RollingNumber.svelte'],
+		rules: {
+			'@typescript-eslint/no-confusing-void-expression': 'off',
+			'@typescript-eslint/no-floating-promises': 'off',
+			'@typescript-eslint/no-unsafe-argument': 'off',
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/no-unsafe-return': 'off'
 		}
 	},
 	{
@@ -146,17 +157,120 @@ export default defineConfig(
 		}
 	},
 	{
+		files: ['src/routes/+page.svelte'],
+		rules: {
+			'@typescript-eslint/no-confusing-void-expression': 'off',
+			'@typescript-eslint/no-floating-promises': 'off',
+			'@typescript-eslint/no-unsafe-argument': 'off',
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off',
+			'@typescript-eslint/no-unsafe-return': 'off',
+			'@typescript-eslint/restrict-plus-operands': 'off',
+			'@typescript-eslint/restrict-template-expressions': 'off',
+			'sonarjs/null-dereference': 'off'
+		}
+	},
+	{
+		files: ['src/routes/adSlot.svelte'],
+		rules: {
+			'@typescript-eslint/no-confusing-void-expression': 'off',
+			'@typescript-eslint/no-misused-promises': 'off',
+			'@typescript-eslint/no-unsafe-argument': 'off',
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off',
+			'@typescript-eslint/restrict-plus-operands': 'off'
+		}
+	},
+	{
 		files: ['src/routes/board.svelte'],
 		rules: {
-			'@typescript-eslint/no-unused-expressions': 'off'
+			'@typescript-eslint/no-confusing-void-expression': 'off',
+			'@typescript-eslint/no-unsafe-argument': 'off',
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off',
+			'@typescript-eslint/no-unsafe-return': 'off',
+			'@typescript-eslint/no-unused-expressions': 'off',
+			'@typescript-eslint/restrict-plus-operands': 'off',
+			'@typescript-eslint/restrict-template-expressions': 'off'
+		}
+	},
+	{
+		files: ['src/routes/instructions.svelte'],
+		rules: {
+			'@typescript-eslint/no-confusing-void-expression': 'off',
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off',
+			'@typescript-eslint/restrict-template-expressions': 'off',
+			'sonarjs/null-dereference': 'off'
+		}
+	},
+	{
+		files: ['src/routes/operations.svelte'],
+		rules: {
+			'@typescript-eslint/no-unsafe-argument': 'off',
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off'
+		}
+	},
+	{
+		files: ['src/routes/playAd.svelte'],
+		rules: {
+			'@typescript-eslint/no-confusing-void-expression': 'off',
+			'@typescript-eslint/no-floating-promises': 'off',
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off',
+			'@typescript-eslint/restrict-template-expressions': 'off'
 		}
 	},
 	{
 		files: ['src/routes/puzzle.svelte'],
 		rules: {
+			'@typescript-eslint/no-confusing-void-expression': 'off',
+			'@typescript-eslint/no-unsafe-argument': 'off',
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off',
 			'@typescript-eslint/no-unused-expressions': 'off',
+			'@typescript-eslint/restrict-template-expressions': 'off',
 			complexity: 'off',
 			'sonarjs/cognitive-complexity': 'off'
+		}
+	},
+	{
+		files: ['src/routes/puzzleTab.svelte'],
+		rules: {
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/restrict-template-expressions': 'off'
+		}
+	},
+	{
+		files: ['src/routes/results.svelte'],
+		rules: {
+			'@typescript-eslint/no-floating-promises': 'off',
+			'@typescript-eslint/no-unsafe-argument': 'off',
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off',
+			'@typescript-eslint/no-unsafe-return': 'off',
+			'@typescript-eslint/restrict-plus-operands': 'off',
+			'@typescript-eslint/restrict-template-expressions': 'off',
+			'sonarjs/null-dereference': 'off'
+		}
+	},
+	{
+		files: ['src/routes/updatePrompt.svelte'],
+		rules: {
+			'@typescript-eslint/no-unsafe-assignment': 'off',
+			'@typescript-eslint/no-unsafe-call': 'off',
+			'@typescript-eslint/no-unsafe-member-access': 'off',
+			'@typescript-eslint/no-unsafe-return': 'off'
 		}
 	},
 	{
