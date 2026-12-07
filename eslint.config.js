@@ -45,7 +45,8 @@ export default defineConfig(
 		}
 	},
 	{
-		// Run type-aware rules on JS Svelte components via ts.parser + projectService.
+		// Type-aware rules for JS Svelte components. TypeScript reads .svelte as TS, so JSDoc
+		// types there are ignored and `$store` values are untyped; expect `any` from both.
 		// ban-ts-comment only inspects comments before the first program node,
 		// so no-warning-comments blocks @ts-nocheck inside Svelte <script> blocks.
 		files: ['**/*.svelte'],
@@ -70,6 +71,18 @@ export default defineConfig(
 		files: ['src/routes/puzzle.svelte'],
 		rules: {
 			'sonarjs/no-empty-collection': 'off'
+		}
+	},
+	{
+		// SonarJS does not see Svelte `bind:this` assigning these elements before handlers,
+		// effects, and onMount read them.
+		files: [
+			'src/routes/+page.svelte',
+			'src/routes/instructions.svelte',
+			'src/routes/results.svelte'
+		],
+		rules: {
+			'sonarjs/null-dereference': 'off'
 		}
 	},
 	// Existing checkJs exceptions, tracked in #64; clear per file.
@@ -167,8 +180,7 @@ export default defineConfig(
 			'@typescript-eslint/no-unsafe-member-access': 'off',
 			'@typescript-eslint/no-unsafe-return': 'off',
 			'@typescript-eslint/restrict-plus-operands': 'off',
-			'@typescript-eslint/restrict-template-expressions': 'off',
-			'sonarjs/null-dereference': 'off'
+			'@typescript-eslint/restrict-template-expressions': 'off'
 		}
 	},
 	{
@@ -204,8 +216,7 @@ export default defineConfig(
 			'@typescript-eslint/no-unsafe-assignment': 'off',
 			'@typescript-eslint/no-unsafe-call': 'off',
 			'@typescript-eslint/no-unsafe-member-access': 'off',
-			'@typescript-eslint/restrict-template-expressions': 'off',
-			'sonarjs/null-dereference': 'off'
+			'@typescript-eslint/restrict-template-expressions': 'off'
 		}
 	},
 	{
@@ -260,8 +271,7 @@ export default defineConfig(
 			'@typescript-eslint/no-unsafe-member-access': 'off',
 			'@typescript-eslint/no-unsafe-return': 'off',
 			'@typescript-eslint/restrict-plus-operands': 'off',
-			'@typescript-eslint/restrict-template-expressions': 'off',
-			'sonarjs/null-dereference': 'off'
+			'@typescript-eslint/restrict-template-expressions': 'off'
 		}
 	},
 	{
