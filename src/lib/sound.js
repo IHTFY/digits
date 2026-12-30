@@ -9,7 +9,7 @@ const sounds = [];
 export function playSound(index) {
 	if (!get(soundOn)) return;
 	try {
-		const sound = (sounds[index] ||= new Audio(`${resolve('/')}blips/${index}.mp3`));
+		const sound = (sounds[index] ||= new Audio(`${resolve('/')}blips/${String(index)}.mp3`));
 		sound.currentTime = 0;
 		void sound.play().catch(() => {});
 	} catch {

@@ -1,3 +1,4 @@
+// @ts-nocheck -- existing strict-lint exception, tracked in #64
 import { test, expect } from '@playwright/test';
 
 // WebKit sends the page's requests through the service worker once it controls

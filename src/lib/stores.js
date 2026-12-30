@@ -53,19 +53,24 @@ function createPuzzles() {
 			/** @type {number} */ firstIndex,
 			/** @type {string} */ operation,
 			/** @type {number} */ secondIndex
-		) =>
+		) => {
 			changePuzzle(index, (puzzle) => {
 				combine(puzzle, firstIndex, operation, secondIndex);
-			}),
-		undo: (/** @type {number} */ index) => changePuzzle(index, undo),
-		reveal: (/** @type {number} */ index) =>
+			});
+		},
+		undo: (/** @type {number} */ index) => {
+			changePuzzle(index, undo);
+		},
+		reveal: (/** @type {number} */ index) => {
 			changePuzzle(index, (puzzle) => {
 				puzzle.revealed = true;
-			}),
-		reset: (/** @type {number} */ index) =>
+			});
+		},
+		reset: (/** @type {number} */ index) => {
 			changePuzzle(index, (puzzle) => {
 				puzzle.history = [createStep(puzzle.numList)];
-			})
+			});
+		}
 	};
 }
 
