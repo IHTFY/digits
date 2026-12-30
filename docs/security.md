@@ -12,5 +12,4 @@ Security stage: public.
 
 ## Overrides
 
-- `cross-spawn` is forced to 7.1.2 (`overrides` in `pnpm-workspace.yaml`) to clear GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, and GHSA-w3gc-668g-rf8f (all Windows-only), because `eslint` pulls in an unpatched 7.0.x version. Drop the override when `eslint` requires a patched `cross-spawn`.
-- `minimatch` is forced to 11.0.10 (`overrides` in `pnpm-workspace.yaml`) to clear GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, and GHSA-hqmv-qgp3-jx75, because `eslint` still depends on an unpatched `minimatch`. Drop the override when `eslint` requires a patched `minimatch`.
+- `minimatch` is forced to 11.0.25 (`overrides` in `pnpm-workspace.yaml`) to clear GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75, and GHSA-p9q2-3w37-w9wr, because `eslint` still depends on an unpatched `minimatch`. Drop the override when `eslint` requires a patched `minimatch`.
