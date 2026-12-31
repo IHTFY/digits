@@ -41,9 +41,11 @@
 	<div class="results-actions">
 		<button class="results-share" onclick={shareResult}>
 			{#if shareLabel === 'Copied'}<Check size={18} />{:else}<Share2 size={18} />{/if}
-			<span aria-live="polite">{shareLabel}</span>
+			{shareLabel}
 		</button>
 		<button class="outline results-review" onclick={onreview}>Review puzzles</button>
 	</div>
+	<!-- Outside the button, where every screen reader announces it. -->
+	<span class="sr-only" role="status">{shareLabel === 'Share' ? '' : shareLabel}</span>
 	{#if ad}<AdSlot adKey={`digits:${getDateSeed()}`} {ad} />{/if}
 </section>

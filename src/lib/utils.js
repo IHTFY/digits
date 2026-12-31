@@ -28,8 +28,15 @@ const mulberry32 = (a) => {
 	};
 };
 
+/**
+ * The day this page's puzzles belong to. A game left open past midnight keeps it. Noon, so it
+ * stays the same day if the device changes time zone.
+ */
+const puzzleDay = new Date();
+puzzleDay.setHours(12, 0, 0, 0);
+
 /* Daily puzzle randomness uses the historical seed for compatibility. */
-const dateRandom = mulberry32(getLegacyDateSeed());
+const dateRandom = mulberry32(getLegacyDateSeed(puzzleDay));
 
 /**
  * Get a random element from an array
@@ -67,4 +74,4 @@ const levelFor = (totalStars) => {
 	return LEVELS[index];
 };
 
-export { getDateSeed, getLegacyDateSeed, getNRandElements, levelFor, pickRandom };
+export { getDateSeed, getLegacyDateSeed, getNRandElements, levelFor, pickRandom, puzzleDay };

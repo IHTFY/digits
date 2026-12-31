@@ -1,9 +1,6 @@
-import { levelFor } from './utils.js';
+import { levelFor, puzzleDay } from './utils.js';
 
 const LINK = 'https://digits.ihtfy.com';
-
-/** The day this page's puzzles belong to. A game left open past midnight keeps it. */
-const puzzleDay = new Date();
 
 const SQUARES = ['🟧', '🟨', '🟩'];
 
@@ -25,6 +22,9 @@ export function shareText(stars, day = puzzleDay, locale) {
 	);
 }
 
+/** A sheet the player closed, or a second tap while one is open. */
+const CLOSED = ['AbortError', 'InvalidStateError'];
+
 /**
  * Opens the share sheet with `text`.
  * @param {string} text
@@ -34,7 +34,7 @@ const openSheet = (text) =>
 	navigator.share({ text }).then(
 		() => 'shared',
 		(/** @type {unknown} */ error) =>
-			error instanceof DOMException && error.name === 'AbortError' ? 'closed' : 'failed'
+			error instanceof DOMException && CLOSED.includes(error.name) ? 'closed' : 'failed'
 	);
 
 /**
@@ -56,8 +56,7 @@ async function copy(text) {
  * @param {string} text
  */
 export async function share(text) {
-	// Browsers without a share sheet leave navigator.share out.
-	const sheet = 'share' in navigator && matchMedia('(pointer: coarse)').matches;
+	const sheet = typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
 	const outcome = sheet ? await openSheet(text) : 'failed';
 	return outcome === 'failed' ? copy(text) : outcome;
 }
