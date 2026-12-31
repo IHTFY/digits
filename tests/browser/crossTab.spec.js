@@ -1,5 +1,8 @@
-// @ts-nocheck -- existing strict-lint exception, tracked in #64
 import { test, expect } from '@playwright/test';
+import { parsePuzzles } from './savedPuzzles.js';
+
+/** @param {import('@playwright/test').Page} page */
+const stored = (page) => page.evaluate(() => localStorage.getItem('digits:20261116'));
 
 test('independent progress survives a storage event queued while another tab plays', async ({
 	context,
@@ -12,14 +15,26 @@ test('independent progress survives a storage event queued while another tab pla
 	// A browser can queue storage events while a background tab is suspended.
 	// Hold the real events to reproduce that scheduling without a timing race.
 	await context.addInitScript(() => {
-		window.queuedStorageEvents = [];
-		window.holdStorageEvents = true;
+		/** @type {StorageEvent[]} */
+		const queued = [];
+		let hold = true;
+		/** @param {string | null} saved */
+		const firstRevealed = (saved) => {
+			/** @type {unknown} */
+			const puzzles = JSON.parse(saved ?? 'null');
+			return /** @type {{ revealed: boolean }[]} */ (puzzles)[0].revealed;
+		};
+		window.heldReveal = () =>
+			queued.find((event) => event.key === 'digits:20261116' && firstRevealed(event.newValue));
+		window.releaseStorageEvents = () => {
+			hold = false;
+		};
 		window.addEventListener(
 			'storage',
 			(event) => {
-				if (!window.holdStorageEvents) return;
+				if (!hold) return;
 				event.stopImmediatePropagation();
-				window.queuedStorageEvents.push(event);
+				queued.push(event);
 			},
 			true
 		);
@@ -33,29 +48,18 @@ test('independent progress survives a storage event queued while another tab pla
 	}
 	await a.getByRole('button', { name: 'Show Solution' }).click();
 	await expect(a.getByText('Our Solution', { exact: true })).toBeVisible();
-	await expect
-		.poll(() =>
-			b.evaluate(() =>
-				window.queuedStorageEvents.some(
-					(event) => event.key === 'digits:20261116' && JSON.parse(event.newValue)[0].revealed
-				)
-			)
-		)
-		.toBe(true);
+	await expect.poll(() => b.evaluate(() => Boolean(window.heldReveal()))).toBe(true);
 
 	await b.locator('.puzzle-tab').nth(1).click();
 	await b.getByRole('button', { name: 'Show Solution' }).click();
 	await expect(b.getByText('Our Solution', { exact: true })).toBeVisible();
-	expect(
-		await b.evaluate(() => JSON.parse(localStorage.getItem('digits:20261116'))[1].revealed)
-	).toBe(true);
+	expect(parsePuzzles(await stored(b))[1].revealed).toBe(true);
 
 	// Deliver tab A's real saved snapshot after tab B has made its own progress.
 	await b.evaluate(() => {
-		const event = window.queuedStorageEvents.find(
-			(event) => event.key === 'digits:20261116' && JSON.parse(event.newValue)[0].revealed
-		);
-		window.holdStorageEvents = false;
+		const event = window.heldReveal();
+		if (!event) throw new Error("tab A's save is not held");
+		window.releaseStorageEvents();
 		window.dispatchEvent(
 			new StorageEvent('storage', {
 				key: event.key,
@@ -68,12 +72,10 @@ test('independent progress survives a storage event queued while another tab pla
 	});
 	// Tab B now has both pieces of information and must preserve both reveals.
 	await expect
-		.poll(() =>
-			b.evaluate(() =>
-				JSON.parse(localStorage.getItem('digits:20261116'))
-					.slice(0, 2)
-					.map((puzzle) => puzzle.revealed)
-			)
+		.poll(async () =>
+			parsePuzzles(await stored(b))
+				.slice(0, 2)
+				.map((puzzle) => puzzle.revealed)
 		)
 		.toEqual([true, true]);
 	await b.reload();
@@ -95,10 +97,12 @@ test('receiving progress already in storage does not echo a save', async ({ cont
 	}
 	await b.evaluate(() => {
 		window.progressWrites = 0;
-		const setItem = Storage.prototype.setItem;
-		Storage.prototype.setItem = function (key, value) {
+		/** @type {{ setItem: (this: Storage, key: string, value: string) => void }} */
+		const storage = Storage.prototype;
+		const setItem = storage.setItem;
+		storage.setItem = function (key, value) {
 			if (key === 'digits:20261116') window.progressWrites++;
-			return setItem.call(this, key, value);
+			setItem.call(this, key, value);
 		};
 	});
 	await a.getByRole('button', { name: 'Show Solution' }).click();
@@ -126,17 +130,17 @@ for (const action of ['Undo', 'Reset puzzle']) {
 		await page.getByRole('button', { name: 'Add', exact: true }).click();
 		await page.locator('.number-button').nth(1).click();
 		await expect(page.locator('.number-button:not([hidden])')).toHaveCount(5);
-		const played = await page.evaluate(() => localStorage.getItem('digits:20261116'));
-		expect(JSON.parse(played)[0].revision.number).toBe(1);
+		const played = await stored(page);
+		expect(parsePuzzles(played)[0].revision?.number).toBe(1);
 		await page.getByRole('button', { name: action, exact: true }).click();
 		await expect(page.locator('.number-button:not([hidden])')).toHaveCount(6);
-		const latest = await page.evaluate(() => localStorage.getItem('digits:20261116'));
-		expect(JSON.parse(latest)[0].revision.number).toBe(2);
+		const latest = await stored(page);
+		expect(parsePuzzles(latest)[0].revision?.number).toBe(2);
 		await page.evaluate((played) => {
 			// Simulate a tab that read before this edit and wrote after it.
 			const key = 'digits:20261116';
 			const oldValue = localStorage.getItem(key);
-			localStorage.setItem(key, played);
+			localStorage.setItem(key, played ?? '');
 			window.dispatchEvent(
 				new StorageEvent('storage', {
 					key,
@@ -147,9 +151,7 @@ for (const action of ['Undo', 'Reset puzzle']) {
 				})
 			);
 		}, played);
-		await expect
-			.poll(() => page.evaluate(() => localStorage.getItem('digits:20261116')))
-			.toBe(latest);
+		await expect.poll(() => stored(page)).toBe(latest);
 		await page.reload();
 		await expect(page.locator('.number-button:not([hidden])')).toHaveCount(6);
 	});

@@ -1,4 +1,3 @@
-// @ts-nocheck -- existing strict-lint exception, tracked in #64
 import { test, expect } from '@playwright/test';
 
 // Playwright can't open a page as an installed app, so the head script's display-mode query answers yes.
@@ -10,19 +9,24 @@ const installed = () => {
 			: matchMedia(query);
 };
 
-// Slow every animation and the head script's fallback tenfold, so a tap surely lands during the exit
-// even on a loaded machine.
-const slow = () => {
-	const setTimeout = window.setTimeout;
-	window.setTimeout = /** @type {typeof window.setTimeout} */ (
-		(callback, delay = 0, ...args) => setTimeout(callback, delay * 10, ...args)
-	);
-	const animate = Element.prototype.animate;
-	Element.prototype.animate = function (keyframes, options) {
-		const animation = animate.call(this, keyframes, options);
+// Slow every animation tenfold, so a tap surely lands during the exit even on a loaded machine.
+const slowAnimations = () => {
+	/** @type {{ animate: (this: Element, ...args: Parameters<Element['animate']>) => Animation }} */
+	const elements = Element.prototype;
+	const animate = elements.animate;
+	elements.animate = function (...args) {
+		const animation = animate.apply(this, args);
 		animation.playbackRate = 0.1;
 		return animation;
 	};
+};
+
+// Slow the head script's fallback to match.
+const slowTimers = () => {
+	const setTimeout = window.setTimeout.bind(window);
+	/** @param {TimerHandler} callback @param {number} [delay] @param {unknown[]} args */
+	const slowed = (callback, delay = 0, ...args) => setTimeout(callback, delay * 10, ...args);
+	window.setTimeout = /** @type {typeof window.setTimeout} */ (slowed);
 };
 
 test('a touch during the launch only skips it, and the same touch afterward works', async ({
@@ -34,7 +38,8 @@ test('a touch during the launch only skips it, and the same touch afterward work
 	});
 	const page = await context.newPage();
 	await page.addInitScript(installed);
-	await page.addInitScript(slow);
+	await page.addInitScript(slowAnimations);
+	await page.addInitScript(slowTimers);
 	await page.goto('/');
 	await page.waitForFunction(
 		() => (document.getElementById('launch-fill')?.getAnimations().length ?? 0) > 0
@@ -77,14 +82,7 @@ test('a touch held for over a second during the launch is still covered when it 
 	const page = await context.newPage();
 	await page.addInitScript(installed);
 	// Only the animations slow down: the guard's timer must run at its real speed to show the bug.
-	await page.addInitScript(() => {
-		const animate = Element.prototype.animate;
-		Element.prototype.animate = function (keyframes, options) {
-			const animation = animate.call(this, keyframes, options);
-			animation.playbackRate = 0.1;
-			return animation;
-		};
-	});
+	await page.addInitScript(slowAnimations);
 	await page.goto('/');
 	await page.waitForFunction(
 		() => (document.getElementById('launch-fill')?.getAnimations().length ?? 0) > 0
@@ -115,7 +113,8 @@ for (const next of ['click', 'key']) {
 		page
 	}) => {
 		await page.addInitScript(installed);
-		await page.addInitScript(slow);
+		await page.addInitScript(slowAnimations);
+		await page.addInitScript(slowTimers);
 		await page.goto('/');
 		await page.waitForFunction(
 			() => (document.getElementById('launch-fill')?.getAnimations().length ?? 0) > 0
@@ -141,6 +140,31 @@ for (const next of ['click', 'key']) {
 	});
 }
 
+/**
+ * A press at one point by touch or mouse: held down, lifted, and made again in one go.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} input
+ * @param {{ x: number, y: number }} at
+ */
+async function pressControls(page, input, at) {
+	if (input === 'mouse') {
+		return {
+			down: async () => {
+				await page.mouse.move(at.x, at.y);
+				await page.mouse.down();
+			},
+			up: () => page.mouse.up(),
+			again: () => page.mouse.click(at.x, at.y)
+		};
+	}
+	const cdp = await page.context().newCDPSession(page);
+	return {
+		down: () => cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] }),
+		up: () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+		again: () => page.touchscreen.tap(at.x, at.y)
+	};
+}
+
 // A press can start before the game calls launchExit, while its scripts still load: the guard is armed with
 // the launching state, so the press only skips the launch, and its release over the switch changes nothing.
 for (const input of ['touch', 'mouse']) {
@@ -159,7 +183,8 @@ for (const input of ['touch', 'mouse']) {
 			serviceWorkers: 'block'
 		});
 		await context.addInitScript(installed);
-		await context.addInitScript(slow);
+		await context.addInitScript(slowAnimations);
+		await context.addInitScript(slowTimers);
 		const page = await context.newPage();
 
 		// Find the switch on a plain load first: the press goes there before it is drawn.
@@ -173,33 +198,31 @@ for (const input of ['touch', 'mouse']) {
 		// A fresh tab launches again; its scripts wait until the press is down.
 		const loading = await context.newPage();
 		await page.close();
+		/** @type {() => void} */
 		let release = () => {};
-		const held = new Promise((resolve) => (release = resolve));
+		const held = new Promise((resolve) => {
+			release = () => {
+				resolve(undefined);
+			};
+		});
 		await loading.route('**/*', async (route) => {
 			if (route.request().resourceType() === 'script') await held;
 			await route.fallback();
 		});
 		await loading.goto('/', { waitUntil: 'commit' });
 		await loading.waitForFunction(() => document.documentElement.classList.contains('launching'));
-		const cdp = input === 'touch' ? await context.newCDPSession(loading) : null;
-		if (cdp) {
-			await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
-		} else {
-			await loading.mouse.move(at.x, at.y);
-			await loading.mouse.down();
-		}
+		const press = await pressControls(loading, input, at);
+		await press.down();
 		release();
 		await expect(loading.locator('#launch')).toHaveCount(0, { timeout: 10000 });
 		const switchAgain = loading.getByRole('button', { name: /^Switch to (dark|light) theme$/ });
 		await expect(switchAgain).toHaveAttribute('aria-label', /** @type {string} */ (label));
-		if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-		else await loading.mouse.up();
+		await press.up();
 		await loading.waitForTimeout(300);
 		await expect(switchAgain).toHaveAttribute('aria-label', /** @type {string} */ (label));
 
 		// The next press drops the guard, so it works.
-		if (cdp) await loading.touchscreen.tap(at.x, at.y);
-		else await loading.mouse.click(at.x, at.y);
+		await press.again();
 		await expect(switchAgain).not.toHaveAttribute('aria-label', /** @type {string} */ (label));
 		await context.close();
 	});
@@ -229,8 +252,13 @@ test('a press held after an earlier tap during loading stays covered', async ({
 
 	const loading = await context.newPage();
 	await page.close();
+	/** @type {() => void} */
 	let release = () => {};
-	const held = new Promise((resolve) => (release = resolve));
+	const held = new Promise((resolve) => {
+		release = () => {
+			resolve(undefined);
+		};
+	});
 	await loading.route('**/*', async (route) => {
 		if (route.request().resourceType() === 'script') await held;
 		await route.fallback();
@@ -257,7 +285,8 @@ test('a press held after an earlier tap during loading stays covered', async ({
 // A screen reader activates a control with a click alone (detail 0), with no press before it.
 test('a lone click during the launch only skips it', async ({ page }) => {
 	await page.addInitScript(installed);
-	await page.addInitScript(slow);
+	await page.addInitScript(slowAnimations);
+	await page.addInitScript(slowTimers);
 	await page.goto('/');
 	await page.waitForFunction(
 		() => (document.getElementById('launch-fill')?.getAnimations().length ?? 0) > 0

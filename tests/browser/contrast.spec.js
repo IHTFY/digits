@@ -44,7 +44,9 @@ for (const theme of ['light', 'dark']) {
 	test(`text on and in the brand color has 4.5:1 contrast in the ${theme} theme`, async ({
 		page
 	}) => {
-		await page.addInitScript((theme) => localStorage.setItem('theme', theme), theme);
+		await page.addInitScript((theme) => {
+			localStorage.setItem('theme', theme);
+		}, theme);
 		await page.setViewportSize({ width: 412, height: 915 });
 		await page.goto('/');
 		await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -58,8 +60,9 @@ for (const theme of ['light', 'dark']) {
 		 * @param {import('@playwright/test').Locator} locator
 		 * @param {string} name
 		 */
-		const readable = async (locator, name) =>
+		const readable = async (locator, name) => {
 			expect.soft(await contrast(locator), name).toBeGreaterThanOrEqual(4.5);
+		};
 
 		await page.locator('.number-button').first().click();
 		for (const selector of [

@@ -1,4 +1,3 @@
-// @ts-nocheck -- existing strict-lint exception, tracked in #64
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { combine, createStep, undo } from '../src/lib/game.js';
@@ -9,6 +8,9 @@ import {
 	restoreSavedGame
 } from '../src/lib/savedGame.js';
 
+/** @typedef {import('../src/lib/game.js').Puzzle} Puzzle */
+
+/** @returns {Puzzle[]} */
 function savedGame() {
 	return Array.from({ length: 5 }, () => ({
 		numList: [1, 2, 4, 5, 10, 25],
@@ -35,8 +37,12 @@ test('valid saves survive merges, undo, reset, and revealing a solution', () => 
 });
 
 test('malformed values and inconsistent histories are rejected', () => {
-	// Deliberately corrupt otherwise typed puzzle data.
-	/** @type {((game: any) => void)[]} */
+	/**
+	 * A puzzle whose fields can be set to values of the wrong type.
+	 * @typedef {{ numsState: unknown[], firstIndex: unknown, result: unknown }} LooseStep
+	 * @typedef {{ numList: unknown[], target: unknown, stars: unknown, distance: unknown, history: LooseStep[], solution: unknown[], revealed?: unknown }} LoosePuzzle
+	 */
+	/** @type {((game: LoosePuzzle, puzzle: Puzzle) => void)[]} */
 	const mutations = [
 		(game) => (game.numList[0] = null),
 		(game) => (game.numList[0] = '1'),
@@ -51,25 +57,25 @@ test('malformed values and inconsistent histories are rejected', () => {
 		(game) => (game.stars = 4),
 		(game) => (game.history[0].firstIndex = 8),
 		(game) => (game.history[0].numsState[0] = 99),
-		(game) => {
-			combine(game, 0, 'plus', 1);
+		(game, puzzle) => {
+			combine(puzzle, 0, 'plus', 1);
 			game.history[0].result = 99;
 		},
-		(game) => {
-			combine(game, 0, 'plus', 1);
+		(game, puzzle) => {
+			combine(puzzle, 0, 'plus', 1);
 			game.history[1].numsState[1] = 2;
 		}
 	];
 	for (const mutate of mutations) {
 		const games = savedGame();
-		mutate(games[0]);
+		mutate(games[0], games[0]);
 		assert.equal(isSavedGame(games), false);
 	}
 	for (const value of [null, {}, [], [null, null, null, null, null]])
 		assert.equal(isSavedGame(value), false);
 });
 
-/** @param {import('../src/lib/game.js').Puzzle} game */
+/** @param {Puzzle} game */
 function solve(game) {
 	combine(game, 5, 'minus', 0); // 25 - 1 = 24
 	combine(game, 3, 'minus', 1); // 5 - 2 = 3
@@ -83,6 +89,7 @@ test('a played save round-trips exactly', () => {
 	combine(games[1], 5, 'times', 1); // 25 × 2 = 50
 	games[1].revealed = true;
 	combine(games[1], 5, 'plus', 4); // 50 + 10 = 60
+	/** @type {unknown} */
 	const restored = JSON.parse(JSON.stringify(games));
 	assert.equal(isSavedGame(restored), true);
 	assert.deepEqual(restored, games);
@@ -104,7 +111,7 @@ test('progress kept after undoing a solve or after showing the solution is accep
 });
 
 test('stars and distance that the history and scoring cannot produce are rejected', () => {
-	/** @type {((game: import('../src/lib/game.js').Puzzle) => void)[]} */
+	/** @type {((game: Puzzle) => void)[]} */
 	const mutations = [
 		// Three stars need a distance of 0.
 		(game) => (game.stars = 3),
@@ -301,10 +308,11 @@ test('a puzzle too deeply nested to save again keeps its progress without the ex
 	combine(games[0], 0, 'plus', 1);
 	combine(games[1], 0, 'plus', 1);
 	games[0].revision = { number: 1, id: 'edit' };
-	const stored = JSON.parse(JSON.stringify(games));
+	/** @type {(Puzzle & { extra?: string, history: { extra?: string }[], revision?: { extra?: string } })[]} */
+	const stored = structuredClone(games);
 	stored[0].extra = 'deep';
 	stored[0].history[0].extra = 'deep';
-	stored[0].revision.extra = 'deep';
+	Object.assign(stored[0].revision ?? {}, { extra: 'deep' });
 	stored[1].extra = 'kept';
 	// Nesting deep enough to overflow JSON.stringify and structuredClone.
 	const deep = `${'{"deep":'.repeat(20000)}{}${'}'.repeat(20000)}`;

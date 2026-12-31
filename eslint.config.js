@@ -61,9 +61,14 @@ export default defineConfig(
 	},
 	{
 		// A test reads what it just built: `!` on a missing element fails on the next line anyway.
+		// node:test's test() registers its promise with the runner.
 		files: ['tests/**/*.js'],
 		rules: {
-			'@typescript-eslint/no-non-null-assertion': 'off'
+			'@typescript-eslint/no-non-null-assertion': 'off',
+			'@typescript-eslint/no-floating-promises': [
+				'error',
+				{ allowForKnownSafeCalls: [{ from: 'package', package: 'node:test', name: 'test' }] }
+			]
 		}
 	},
 	{
@@ -87,14 +92,7 @@ export default defineConfig(
 	},
 	// Existing checkJs exceptions, tracked in #64; clear per file.
 	{
-		files: [
-			'scripts/generate-icons.mjs',
-			'src/service-worker/index.js',
-			'tests/browser/crossTab.spec.js',
-			'tests/browser/launch.spec.js',
-			'tests/browser/resultsAd.spec.js',
-			'tests/savedGame.test.js'
-		],
+		files: ['src/service-worker/index.js', 'tests/browser/resultsAd.spec.js'],
 		rules: {
 			'@typescript-eslint/ban-ts-comment': [
 				'error',
@@ -103,12 +101,6 @@ export default defineConfig(
 		}
 	},
 	// Existing strict-lint exceptions, tracked in #64; clear per file.
-	{
-		files: ['scripts/generate-icons.mjs'],
-		rules: {
-			'@typescript-eslint/restrict-template-expressions': 'off'
-		}
-	},
 	{
 		files: ['src/lib/RollingNumber.svelte'],
 		rules: {
@@ -297,58 +289,12 @@ export default defineConfig(
 	{
 		files: ['tests/ads.test.js'],
 		rules: {
-			'@typescript-eslint/no-floating-promises': 'off',
 			'@typescript-eslint/no-unsafe-argument': 'off',
 			'@typescript-eslint/no-unsafe-assignment': 'off',
 			'@typescript-eslint/no-unsafe-call': 'off',
 			'@typescript-eslint/no-unsafe-member-access': 'off',
 			'@typescript-eslint/require-await': 'off',
 			'@typescript-eslint/restrict-template-expressions': 'off'
-		}
-	},
-	{
-		files: ['tests/browser/activePuzzle.spec.js'],
-		rules: {
-			'@typescript-eslint/no-confusing-void-expression': 'off'
-		}
-	},
-	{
-		files: ['tests/browser/contrast.spec.js'],
-		rules: {
-			'@typescript-eslint/no-confusing-void-expression': 'off'
-		}
-	},
-	{
-		files: ['tests/browser/crossTab.spec.js'],
-		rules: {
-			'@typescript-eslint/no-confusing-void-expression': 'off',
-			'@typescript-eslint/no-unsafe-argument': 'off',
-			'@typescript-eslint/no-unsafe-assignment': 'off',
-			'@typescript-eslint/no-unsafe-call': 'off',
-			'@typescript-eslint/no-unsafe-member-access': 'off',
-			'@typescript-eslint/no-unsafe-return': 'off',
-			'@typescript-eslint/unbound-method': 'off'
-		}
-	},
-	{
-		files: ['tests/browser/damagedSave.spec.js'],
-		rules: {
-			'@typescript-eslint/no-unsafe-assignment': 'off',
-			'@typescript-eslint/no-unsafe-member-access': 'off',
-			'@typescript-eslint/no-unsafe-return': 'off'
-		}
-	},
-	{
-		files: ['tests/browser/dateKeys.spec.js'],
-		rules: {
-			'@typescript-eslint/no-unsafe-assignment': 'off',
-			'@typescript-eslint/no-unsafe-member-access': 'off'
-		}
-	},
-	{
-		files: ['tests/browser/dayStorage.spec.js'],
-		rules: {
-			'sonarjs/no-alphabetical-sort': 'off'
 		}
 	},
 	{
@@ -366,15 +312,6 @@ export default defineConfig(
 			'max-depth': 'off',
 			'sonarjs/cognitive-complexity': 'off',
 			'sonarjs/prefer-regexp-exec': 'off'
-		}
-	},
-	{
-		files: ['tests/browser/launch.spec.js'],
-		rules: {
-			'@typescript-eslint/no-unsafe-argument': 'off',
-			'@typescript-eslint/unbound-method': 'off',
-			complexity: 'off',
-			'sonarjs/cognitive-complexity': 'off'
 		}
 	},
 	{
@@ -400,54 +337,11 @@ export default defineConfig(
 		}
 	},
 	{
-		files: ['tests/browser/theme.spec.js'],
-		rules: {
-			'@typescript-eslint/no-confusing-void-expression': 'off'
-		}
-	},
-	{
-		files: ['tests/dailyGeneration.test.js'],
-		rules: {
-			'@typescript-eslint/no-floating-promises': 'off'
-		}
-	},
-	{
-		files: ['tests/dateSeed.test.js'],
-		rules: {
-			'@typescript-eslint/no-floating-promises': 'off'
-		}
-	},
-	{
-		files: ['tests/dayStorage.test.js'],
-		rules: {
-			'@typescript-eslint/no-floating-promises': 'off',
-			'sonarjs/no-alphabetical-sort': 'off',
-			'sonarjs/void-use': 'off'
-		}
-	},
-	{
-		files: ['tests/game.test.js'],
-		rules: {
-			'@typescript-eslint/no-floating-promises': 'off'
-		}
-	},
-	{
 		files: ['tests/puzzleQuality.test.js'],
 		rules: {
-			'@typescript-eslint/no-floating-promises': 'off',
 			complexity: 'off',
 			'max-depth': 'off',
 			'sonarjs/cognitive-complexity': 'off'
-		}
-	},
-	{
-		files: ['tests/savedGame.test.js'],
-		rules: {
-			'@typescript-eslint/no-floating-promises': 'off',
-			'@typescript-eslint/no-unsafe-argument': 'off',
-			'@typescript-eslint/no-unsafe-assignment': 'off',
-			'@typescript-eslint/no-unsafe-call': 'off',
-			'@typescript-eslint/no-unsafe-member-access': 'off'
 		}
 	}
 );

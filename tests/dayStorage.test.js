@@ -12,8 +12,10 @@ function fakeStorage(keys) {
 		/** @param {number} index */
 		key: (index) => [...items.keys()][index] ?? null,
 		/** @param {string} key */
-		removeItem: (key) => void items.delete(key),
-		keys: () => [...items.keys()].sort()
+		removeItem: (key) => {
+			items.delete(key);
+		},
+		keys: () => [...items.keys()].sort((a, b) => a.localeCompare(b))
 	};
 }
 
