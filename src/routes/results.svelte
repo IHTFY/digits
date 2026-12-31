@@ -1,8 +1,9 @@
 <script>
 	import { adForScreen, confirmAdFree, mayBeAdFree } from '#lib/ads.js';
+	import { share, shareText } from '#lib/share.js';
 	import { puzzleData } from '#lib/stores.js';
 	import { getDateSeed, levelFor } from '#lib/utils.js';
-	import { ArrowRight } from '@lucide/svelte';
+	import { Check, Share2 } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import AdSlot from './adSlot.svelte';
 
@@ -17,6 +18,18 @@
 	const ad = $derived(adForScreen('results', buyer));
 
 	const totalStars = $derived($puzzleData.reduce((total, puzzle) => total + puzzle.stars, 0));
+
+	let shareLabel = $state('Share');
+	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	let labelTimer;
+	async function shareResult() {
+		const outcome = await share(shareText($puzzleData.map((puzzle) => puzzle.stars)));
+		if (outcome !== 'copied' && outcome !== 'failed') return;
+		shareLabel = outcome === 'copied' ? 'Copied' : "Can't copy";
+		clearTimeout(labelTimer);
+		labelTimer = setTimeout(() => (shareLabel = 'Share'), 2000);
+	}
+
 	/** @type {HTMLElement} */
 	let heading;
 	onMount(() => heading.focus());
@@ -25,6 +38,12 @@
 <section class="results" aria-labelledby="results-title">
 	<h2 id="results-title" bind:this={heading} tabindex="-1">All puzzles done</h2>
 	<p class="results-level"><strong>{levelFor(totalStars)}</strong> · {totalStars} / 15 stars</p>
-	<button class="results-review" onclick={onreview}>Review puzzles <ArrowRight size={18} /></button>
+	<div class="results-actions">
+		<button class="results-share" onclick={shareResult}>
+			{#if shareLabel === 'Copied'}<Check size={18} />{:else}<Share2 size={18} />{/if}
+			<span aria-live="polite">{shareLabel}</span>
+		</button>
+		<button class="outline results-review" onclick={onreview}>Review puzzles</button>
+	</div>
 	{#if ad}<AdSlot adKey={`digits:${getDateSeed()}`} {ad} />{/if}
 </section>

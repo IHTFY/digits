@@ -183,7 +183,7 @@ a:focus-visible {
 .dropdown li svg {
 	flex-shrink: 0;
 }
-/* The results screen: the result, the button, then the ad. */
+/* The results screen: the result, the buttons, then the ad. */
 .results {
 	display: grid;
 	/* The column is as wide as the screen allows, so a box wider than it stays centered. */
@@ -207,12 +207,25 @@ a:focus-visible {
 .results-level strong {
 	color: var(--digits-level);
 }
-.results-review {
+.results-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	margin-top: 4px;
+}
+.results-actions button {
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	gap: 8px;
-	margin: 4px 0 0;
+	margin: 0;
+	padding-inline: 12px;
+	white-space: nowrap;
+}
+/* Wide enough for "Copied" at any text size, so the button beside it stays put. */
+.results-share {
+	min-width: calc(52px + 3.3rem);
 }
 /* The links come first and the label sits between them and the box, which keeps the box 50px from both links. */
 .ad {
