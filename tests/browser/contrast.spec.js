@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+test.use({ serviceWorkers: 'block' });
+
 /**
  * The contrast ratio between an element's text color and the first solid
  * background behind it, the way WCAG 2 computes it.
@@ -47,8 +49,9 @@ for (const theme of ['light', 'dark']) {
 		await page.addInitScript((theme) => {
 			localStorage.setItem('theme', theme);
 		}, theme);
+		await page.route('https://ihtfy.com/ads/v1.js', (route) => route.abort());
 		await page.setViewportSize({ width: 412, height: 915 });
-		await page.goto('/');
+		await page.goto('/?adtest=on');
 		await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 		await expect(page.locator('.target-number')).not.toBeEmpty();
 		// Colors fade between states. Without the fades, each read is the settled color.

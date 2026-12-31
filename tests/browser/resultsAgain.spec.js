@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { createStep, combine } from '../../src/lib/game.js';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -56,6 +57,19 @@ test('after Review puzzles, Results opens the results again, with no second ad',
 	await expect(page.locator('html')).toHaveAttribute('data-ads', '1');
 });
 
+test('the button waits for the results to open by themselves', async ({ page }) => {
+	await page.clock.install({ time: new Date('2026-10-01T12:00:00Z') });
+	await page.clock.pauseAt(new Date('2026-10-01T12:00:01Z'));
+	await finishTheDay(page);
+	await expect(page.locator('.solution-label')).toBeVisible();
+	await page.clock.runFor(1100);
+	await expect(resultsButton(page)).toHaveCount(0);
+	await expect(page.locator('.results')).toHaveCount(0);
+	await page.clock.runFor(200);
+	await page.getByRole('button', { name: 'Review puzzles' }).click();
+	await expect(resultsButton(page)).toBeVisible();
+});
+
 test('after reopening the page the same day, Results opens the results, with no ad', async ({
 	page
 }) => {
@@ -74,8 +88,28 @@ test('after reopening the page the same day, Results opens the results, with no 
 	await expect(page.locator('html')).not.toHaveAttribute('data-ads');
 });
 
+/** A day finished with one puzzle solved, which keeps its Show Solution button, and four revealed. */
+function finishedDay() {
+	const numList = [1, 2, 4, 5, 10, 25];
+	const solved = {
+		numList,
+		target: 72,
+		stars: 0,
+		distance: 47,
+		history: [createStep(numList)],
+		revealed: false,
+		solution: ['25 - 1 = 24', '5 - 2 = 3', '24 × 3 = 72']
+	};
+	const revealed = { ...structuredClone(solved), revealed: true };
+	combine(solved, 5, 'minus', 0);
+	combine(solved, 3, 'minus', 1);
+	combine(solved, 5, 'times', 3);
+	return [solved, revealed, revealed, revealed, revealed];
+}
+
 const sizes = [
 	[320, 568],
+	[360, 540],
 	[360, 640],
 	[412, 915],
 	[568, 320],
@@ -83,41 +117,63 @@ const sizes = [
 	[1280, 800]
 ];
 for (const [width, height] of sizes) {
-	test(`the Results button moves nothing and covers no control at ${String(width)}×${String(height)}`, async ({
+	test(`the Results button moves nothing and takes no other control's taps at ${String(width)}×${String(height)}`, async ({
 		page
 	}) => {
+		// The stars animate in, which would read as movement.
+		await page.emulateMedia({ reducedMotion: 'reduce' });
 		await page.setViewportSize({ width, height });
-		await finishTheDay(page);
-		await page.getByRole('button', { name: 'Review puzzles' }).click();
+		await page.route('https://ihtfy.com/ads/v1.js', (route) => route.abort());
+		await page.addInitScript((day) => {
+			const date = new Date();
+			const key = date.getFullYear() * 10000 + date.getMonth() * 100 + date.getDate();
+			localStorage.setItem(String(key), JSON.stringify(day));
+		}, finishedDay());
+		await page.goto('/?adtest=on');
+		await expect(page.locator('.progress-label')).toContainText('Moving Up');
+		await expect(page.getByRole('button', { name: 'Show Solution' })).toBeVisible();
 		const button = resultsButton(page);
 		await expect(button).toBeInViewport({ ratio: 1 });
-		const measured = await button.evaluate((element) => {
-			const boxes = () =>
-				[...document.querySelectorAll('.board *')]
-					.filter((other) => other.checkVisibility() && !element.contains(other))
-					.map((other) => {
-						const { x, y, width, height } = other.getBoundingClientRect();
-						return [x, y, width, height].map(Math.round).join(' ');
-					});
-			const tap = element.getBoundingClientRect();
-			const covered = [...document.querySelectorAll('button, a')].filter((other) => {
-				const box = other.getBoundingClientRect();
-				return (
-					other !== element &&
-					other.checkVisibility() &&
-					box.left < tap.right &&
-					box.right > tap.left &&
-					box.top < tap.bottom &&
-					box.bottom > tap.top
-				);
-			});
-			const withButton = boxes();
-			element.style.display = 'none';
-			const without = boxes();
-			return { height: tap.height, covered: covered.length, withButton, without };
-		});
-		expect(measured.height).toBeGreaterThanOrEqual(40);
-		expect(measured.covered).toBe(0);
-		expect(measured.withButton).toEqual(measured.without);
+		for (const fontSize of [16, 24]) {
+			const measured = await button.evaluate((element, fontSize) => {
+				document.documentElement.style.fontSize = `${String(fontSize)}px`;
+				const boxes = () =>
+					[...document.querySelectorAll('.board *')]
+						.filter((other) => other.checkVisibility() && !element.contains(other))
+						.map((other) => {
+							const { y, width, height } = other.getBoundingClientRect();
+							return [other.className, y, width, height].join(' ');
+						});
+				// Points all over every other control, where a tap must not land on Results.
+				const stolen = [...document.querySelectorAll('.board button')]
+					.filter((other) => other !== element && other.checkVisibility())
+					.filter((other) => {
+						const box = other.getBoundingClientRect();
+						return [0.1, 0.3, 0.5, 0.7, 0.9].some((across) =>
+							[0.1, 0.3, 0.5, 0.7, 0.9].some((down) =>
+								element.contains(
+									document.elementFromPoint(
+										box.left + box.width * across,
+										box.top + box.height * down
+									)
+								)
+							)
+						);
+					})
+					.map((other) => other.className);
+				const tap = element.getBoundingClientRect().height;
+				const row = /** @type {HTMLElement} */ (element.parentElement);
+				const spill = row.scrollWidth - row.clientWidth;
+				const withButton = boxes();
+				element.style.display = 'none';
+				const without = boxes();
+				element.style.display = '';
+				return { tap, spill, stolen, withButton, without };
+			}, fontSize);
+			expect(measured.tap).toBeGreaterThanOrEqual(40);
+			expect(measured.spill).toBeLessThanOrEqual(0);
+			expect(measured.stolen).toEqual([]);
+			expect(measured.withButton).toEqual(measured.without);
+		}
 	});
 }
