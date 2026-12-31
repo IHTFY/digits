@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { combine, createStep } from '../src/lib/game.js';
 import { shareText } from '../src/lib/share.js';
 
 const day = new Date(2026, 11, 31);
@@ -38,6 +39,36 @@ https://digits.ihtfy.com`
 
 test('the date follows the locale', () => {
 	assert.match(shareText([3, 3, 3, 3, 3], day, 'en-GB'), /^Digits · 31 Dec\n/);
+});
+
+/**
+ * A puzzle for 30 after the given merges.
+ * @param {[number, string, number][]} moves
+ */
+function played(moves) {
+	const numList = [1, 2, 4, 5, 10, 25];
+	const puzzle = {
+		numList,
+		target: 30,
+		stars: 0,
+		history: [createStep(numList)],
+		solution: [],
+		revealed: false,
+		distance: 5
+	};
+	for (const [first, operation, second] of moves)
+		assert.ok(combine(puzzle, first, operation, second));
+	return puzzle.stars;
+}
+
+test('two solutions with the same stars send the same text', () => {
+	const short = played([[5, '+', 3]]);
+	const long = played([
+		[5, '+', 2],
+		[5, '+', 0]
+	]);
+	assert.equal(short, 3);
+	assert.equal(text([short, 2, 1, 0, 3]), text([long, 2, 1, 0, 3]));
 });
 
 test('every result uses only emoji any phone draws in color, and fits one post', () => {
