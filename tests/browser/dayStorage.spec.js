@@ -30,9 +30,9 @@ test('saves from days long past are removed on load; recent days, today, and set
 	});
 	await page.goto('/');
 	await expect(page.locator('.target-number')).toBeVisible();
-	const keys = await page.evaluate(() => Object.keys(localStorage).sort());
-	expect(keys).toEqual(
-		[
+	const keys = await page.evaluate(() => Object.keys(localStorage));
+	expect(new Set(keys)).toEqual(
+		new Set([
 			'digits:20261013',
 			'digits:20261019',
 			'digits:20261019:tab',
@@ -43,7 +43,7 @@ test('saves from days long past are removed on load; recent days, today, and set
 			'seeded',
 			'sound',
 			'theme'
-		].sort()
+		])
 	);
 });
 

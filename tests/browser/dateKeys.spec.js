@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createStep, combine } from '../../src/lib/game.js';
+import { parsePuzzles } from './savedPuzzles.js';
 
 test('legacy progress migrates to a namespaced calendar key and wins on later reloads', async ({
 	page
@@ -31,12 +32,12 @@ test('legacy progress migrates to a namespaced calendar key and wins on later re
 	await expect(page.getByText('Our Solution', { exact: true })).toBeVisible();
 	await expect(page.locator('.equation-row')).toHaveCount(3);
 	const saved = await page.evaluate(() => ({
-		current: JSON.parse(localStorage.getItem('digits:20261001') || 'null'),
-		legacy: JSON.parse(localStorage.getItem('20260901') || 'null'),
+		current: localStorage.getItem('digits:20261001'),
+		legacy: localStorage.getItem('20260901'),
 		otherMonth: localStorage.getItem('20261001')
 	}));
-	expect(saved.current[0].revealed).toBe(true);
-	expect(saved.legacy[0].revealed).toBe(false);
+	expect(parsePuzzles(saved.current)[0].revealed).toBe(true);
+	expect(parsePuzzles(saved.legacy)[0].revealed).toBe(false);
 	expect(saved.otherMonth).toBe('do not overwrite');
 });
 

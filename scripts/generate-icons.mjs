@@ -1,4 +1,3 @@
-// @ts-nocheck -- existing strict-lint exception, tracked in #64
 // Regenerates the PWA icon set from the original hash glyph: `node scripts/generate-icons.mjs`
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -11,13 +10,14 @@ const glyph = `<g stroke="#fff" stroke-width="2" stroke-linecap="round" fill="no
 
 /** @param {number} scale glyph size multiplier @param {number} radius corner radius of the 512 canvas */
 const svg = (scale, radius = 0) =>
-	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="${radius}" fill="${COLOR}"/><g transform="translate(256 256) scale(${scale})">${glyph}</g></svg>\n`;
+	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="${String(radius)}" fill="${COLOR}"/><g transform="translate(256 256) scale(${String(scale)})">${glyph}</g></svg>\n`;
 
 const any = svg(17);
 // Maskable icons must keep content inside the central 80% circle.
 const maskable = svg(14);
 const rounded = svg(18, 96);
 
+/** @type {[string, string, number][]} */
 const png = [
 	['android-chrome-192x192.png', any, 192],
 	['android-chrome-512x512.png', any, 512],
@@ -34,8 +34,9 @@ const page = await browser.newPage();
 const rendered = new Map();
 for (const [name, source, size] of png) {
 	await page.setViewportSize({ width: size, height: size });
+	const side = `${String(size)}px`;
 	await page.setContent(
-		`<style>html,body{margin:0;background:transparent}svg{display:block;width:${size}px;height:${size}px}</style>${source}`
+		`<style>html,body{margin:0;background:transparent}svg{display:block;width:${side};height:${side}}</style>${source}`
 	);
 	const buffer = await page.screenshot({ omitBackground: true });
 	rendered.set(name, buffer);

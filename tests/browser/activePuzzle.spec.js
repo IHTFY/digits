@@ -29,10 +29,9 @@ test('the puzzle tab in play is still open after a reload, and the next day star
 for (const stored of ['7', '-1', '2.5', 'abc', '']) {
 	test(`a stored tab of "${stored}" is ignored`, async ({ page }) => {
 		await page.clock.install({ time: today });
-		await page.addInitScript(
-			(stored) => localStorage.setItem('digits:20261020:tab', stored),
-			stored
-		);
+		await page.addInitScript((stored) => {
+			localStorage.setItem('digits:20261020:tab', stored);
+		}, stored);
 		await page.goto('/');
 		await expect(page.locator('.target-number')).not.toBeEmpty();
 		await expect(page.locator('.puzzle-tab').nth(0)).toHaveAttribute('aria-pressed', 'true');

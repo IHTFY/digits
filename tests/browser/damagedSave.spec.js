@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createStep, combine } from '../../src/lib/game.js';
+import { parsePuzzles } from './savedPuzzles.js';
 
 const numList = [1, 2, 4, 5, 10, 25];
 
@@ -26,6 +27,9 @@ async function openWith(page, items) {
 	await page.goto('/');
 }
 
+/** @param {import('@playwright/test').Page} page */
+const stored = (page) => page.evaluate(() => localStorage.getItem('digits:20261001'));
+
 test('one damaged puzzle does not discard progress in the others', async ({ page }) => {
 	const games = Array.from({ length: 5 }, puzzle);
 	games[0].stars = 4;
@@ -47,9 +51,7 @@ test('a save that does not parse falls back to the legacy save', async ({ page }
 	await expect(page.locator('.target-number')).toHaveText('72');
 	await expect(page.locator('.equation-row')).toHaveCount(1);
 	// The repaired save replaces the damaged one.
-	await expect
-		.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('digits:20261001') ?? 'null')))
-		.toEqual(legacy);
+	await expect.poll(async () => parsePuzzles(await stored(page))).toEqual(legacy);
 });
 
 test('progress from another tab is kept when another puzzle in its save is damaged', async ({
@@ -57,9 +59,7 @@ test('progress from another tab is kept when another puzzle in its save is damag
 }) => {
 	await openWith(page, {});
 	await expect(page.locator('.number-button:not([hidden])')).toHaveCount(6);
-	const games = await page.evaluate(() =>
-		JSON.parse(localStorage.getItem('digits:20261001') ?? 'null')
-	);
+	const games = parsePuzzles(await stored(page));
 	const other = puzzle();
 	combine(other, 0, 'plus', 1);
 	games[1] = { ...other, revision: { number: 1, id: 'other-tab' } };
@@ -75,9 +75,7 @@ test('progress from another tab is kept when another puzzle in its save is damag
 	await page.locator('.puzzle-tab').nth(1).click();
 	await expect(page.locator('.equation-row')).toHaveCount(1);
 	// The tab writes back its own valid first puzzle along with the other tab's progress.
-	const stored = await page.evaluate(() =>
-		JSON.parse(localStorage.getItem('digits:20261001') ?? 'null')
-	);
-	expect(stored[0].stars).toBe(0);
-	expect(stored[1].history).toHaveLength(2);
+	const latest = parsePuzzles(await stored(page));
+	expect(latest[0].stars).toBe(0);
+	expect(latest[1].history).toHaveLength(2);
 });
