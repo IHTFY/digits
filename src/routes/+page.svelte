@@ -42,14 +42,17 @@
 	}
 	// The day is finished when every puzzle is solved or its solution shown. The results screen,
 	// with the ad, replaces the board a moment after that happens during this visit, so opening
-	// the page on a finished day shows neither. It comes once per visit; Review puzzles brings the
-	// board back and removes the ad box.
+	// the page on a finished day shows neither. It comes by itself once per visit; Review puzzles
+	// brings the board back and removes the ad box. After that, and on a day finished earlier, the
+	// board has a Results button. It opens the results without an ad: a tap never asks for one.
 	const finished = $derived(
 		$puzzleData.every((puzzle) => puzzle.revealed || puzzle.distance === 0)
 	);
 	let finishedOnOpen = $state(true);
 	let results = $state(false);
-	let resultsShown = false;
+	let resultsShown = $state(false);
+	let reopened = $state(false);
+	const canReopen = $derived.by(() => finished && (finishedOnOpen || resultsShown));
 	$effect(() => {
 		if (!finished || finishedOnOpen || resultsShown || $modal) return;
 		// The last tap has time to land before the screen changes under it.
@@ -129,6 +132,10 @@
 	$effect(() => {
 		document.documentElement.setAttribute('data-theme', $theme);
 	});
+	function reopenResults() {
+		reopened = true;
+		results = true;
+	}
 	// The results screen goes away under the focused button: put focus on the board.
 	async function review() {
 		results = false;
@@ -231,8 +238,10 @@
 				</button>
 			</div>
 		</header>
-		<main hidden={results}><Board /></main>
-		{#if results}<main class="results-screen"><Results onreview={review} /></main>{/if}
+		<main hidden={results}><Board onresults={canReopen ? reopenResults : undefined} /></main>
+		{#if results}<main class="results-screen">
+				<Results withAd={!reopened} onreview={review} />
+			</main>{/if}
 	</div>
 </PlayAd>
 <Instructions />

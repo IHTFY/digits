@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+test.use({ serviceWorkers: 'block' });
+
 /**
  * The contrast ratio between an element's text color and the first solid
  * background behind it, the way WCAG 2 computes it.
@@ -47,8 +49,9 @@ for (const theme of ['light', 'dark']) {
 		await page.addInitScript((theme) => {
 			localStorage.setItem('theme', theme);
 		}, theme);
+		await page.route('https://ihtfy.com/ads/v1.js', (route) => route.abort());
 		await page.setViewportSize({ width: 412, height: 915 });
-		await page.goto('/');
+		await page.goto('/?adtest=on');
 		await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 		await expect(page.locator('.target-number')).not.toBeEmpty();
 		// Colors fade between states. Without the fades, each read is the settled color.
@@ -93,6 +96,19 @@ for (const theme of ['light', 'dark']) {
 		for (const selector of ['.guide-eyebrow', '.guide-number.selected', '.guide-solution-button']) {
 			await readable(page.locator(selector), selector);
 		}
-		await readable(page.getByRole('button', { name: 'Play', exact: true }), 'Play');
+		const play = page.getByRole('button', { name: 'Play', exact: true });
+		await readable(play, 'Play');
+		await play.click();
+
+		// The Results button comes once the day is finished and its results have been open.
+		for (let index = 0; index < 5; index++) {
+			await page.locator('.puzzle-tab').nth(index).click();
+			await solution.click();
+		}
+		await page.getByRole('button', { name: 'Review puzzles' }).click();
+		const results = page.getByRole('button', { name: 'Results', exact: true });
+		await readable(results, 'Results');
+		await results.hover();
+		await readable(results, 'Results under the pointer');
 	});
 }
