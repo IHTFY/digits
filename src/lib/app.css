@@ -356,6 +356,28 @@ main {
 	color: var(--pico-muted-color);
 	font-size: 0.75rem;
 }
+/* The tap area reaches over the bar and into the gaps around the row, so the button adds no height and touches no other control. */
+.results-button {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	width: auto;
+	margin: -6px 0 -17px;
+	padding: 6px 12px 17px;
+	border: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--pico-primary);
+	font-size: inherit;
+	font-weight: 600;
+	line-height: inherit;
+}
+.results-button:hover {
+	color: var(--pico-primary-hover);
+}
+.results-button:focus-visible {
+	outline-offset: -2px;
+}
 progress {
 	display: block;
 	width: 100%;
@@ -980,6 +1002,10 @@ progress::-moz-progress-bar {
 @media (max-height: 350px) {
 	.board {
 		row-gap: 4px;
+	}
+	.results-button {
+		margin-block: -4px -15px;
+		padding-block: 4px 15px;
 	}
 	.operations-section {
 		--equation-row-height: 20px;

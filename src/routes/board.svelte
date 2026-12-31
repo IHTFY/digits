@@ -3,11 +3,15 @@
 	import { getDateSeed, levelFor } from '#lib/utils.js';
 	import { mergeSavedGames, parseTabIndex, restoreSavedGame } from '#lib/savedGame.js';
 	import { removeOldDays } from '#lib/dayStorage.js';
+	import { ChevronRight } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import { get } from 'svelte/store';
 	import Operations from './operations.svelte';
 	import Puzzle from './puzzle.svelte';
 	import PuzzleTab from './puzzleTab.svelte';
+
+	/** @type {{ onresults: (() => void) | undefined }} The Results button shows only when `onresults` is given. */
+	let { onresults } = $props();
 
 	let ready = $state(false);
 	const dateSeed = getDateSeed();
@@ -109,7 +113,13 @@
 	<div class="puzzle-container"><Puzzle /></div>
 	<div class="progress-section">
 		<div class="progress-label">
-			<span>{level}</span><span class="star-count">{totalStars} / 15</span>
+			<span>{level}</span>
+			{#if onresults}
+				<button class="results-button" onclick={onresults}
+					>Results <ChevronRight size={16} /></button
+				>
+			{/if}
+			<span class="star-count">{totalStars} / 15</span>
 		</div>
 		<progress value={totalStars} max="15" aria-label="Stars earned today"></progress>
 	</div>

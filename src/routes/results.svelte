@@ -7,15 +7,15 @@
 	import { onMount } from 'svelte';
 	import AdSlot from './adSlot.svelte';
 
-	/** @type {{ onreview: () => void }} */
-	let { onreview } = $props();
+	/** @type {{ withAd: boolean, onreview: () => void }} */
+	let { withAd, onreview } = $props();
 
 	// A buyer gets no box at all, even before the loader has checked the token.
 	// A token the loader rejects brings the box back.
 	const held = mayBeAdFree();
 	let buyer = $state(held);
 	if (held) confirmAdFree().then((free) => (buyer = free));
-	const ad = $derived(adForScreen('results', buyer));
+	const ad = $derived(withAd ? adForScreen('results', buyer) : null);
 
 	const totalStars = $derived($puzzleData.reduce((total, puzzle) => total + puzzle.stars, 0));
 
