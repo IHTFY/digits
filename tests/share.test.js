@@ -11,28 +11,34 @@ test('a perfect, a middling, and an empty day read as expected', () => {
 	assert.equal(
 		text([3, 3, 3, 3, 3]),
 		`Digits · Dec 31
-🟩🟩🟩🟩🟩
-🟩🟩🟩🟩🟩
-🟩🟩🟩🟩🟩
-⭐ 15/15 · Genius
+⭐⭐⭐
+⭐⭐⭐
+⭐⭐⭐
+⭐⭐⭐
+⭐⭐⭐
+15 of 15 stars · Genius
 https://digits.ihtfy.com`
 	);
 	assert.equal(
 		text([3, 1, 3, 3, 2]),
 		`Digits · Dec 31
-🟩⬛🟩🟩⬛
-🟩⬛🟩🟩🟨
-🟩🟧🟩🟩🟨
-⭐ 12/15 · Great
+⭐⭐⭐
+⭐
+⭐⭐⭐
+⭐⭐⭐
+⭐⭐
+12 of 15 stars · Great
 https://digits.ihtfy.com`
 	);
 	assert.equal(
 		text([0, 0, 0, 0, 0]),
 		`Digits · Dec 31
-⬛⬛⬛⬛⬛
-⬛⬛⬛⬛⬛
-⬛⬛⬛⬛⬛
-⭐ 0/15 · Beginner
+➖
+➖
+➖
+➖
+➖
+0 of 15 stars · Beginner
 https://digits.ihtfy.com`
 	);
 });

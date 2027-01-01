@@ -54,7 +54,7 @@ async function finishTheDay(page, options, beforeSharing) {
 	await page.getByRole('button', { name: 'Share' }).click();
 }
 
-const RESULT = /^Digits · .+\n(⬛{5}\n){3}⭐ 0\/15 · Beginner\nhttps:\/\/digits\.ihtfy\.com$/u;
+const RESULT = /^Digits · .+\n(➖\n){5}0 of 15 stars · Beginner\nhttps:\/\/digits\.ihtfy\.com$/u;
 
 /** @param {import('@playwright/test').Page} page @param {'shared' | 'copied'} name */
 const logged = async (page, name) => {
