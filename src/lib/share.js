@@ -2,10 +2,8 @@ import { levelFor, puzzleDay } from './utils.js';
 
 const LINK = 'https://digits.ihtfy.com';
 
-const SQUARES = ['🟧', '🟨', '🟩'];
-
 /**
- * The finished day as text to send: a column of squares per puzzle, as tall as its stars.
+ * The finished day as text to send: a row of stars per puzzle, as on its tabs.
  * It names no target, number, or operation, so it gives no puzzle away.
  * @param {number[]} stars Each puzzle's stars, 0 to 3, in order
  * @param {Date} [day]
@@ -13,13 +11,10 @@ const SQUARES = ['🟧', '🟨', '🟩'];
  */
 export function shareText(stars, day = puzzleDay, locale) {
 	const date = day.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
-	const rows = [3, 2, 1].map((height) =>
-		stars.map((count) => (count >= height ? SQUARES[count - 1] : '⬛')).join('')
-	);
+	const rows = stars.map((count) => '⭐'.repeat(count) || '➖');
 	const total = stars.reduce((sum, count) => sum + count, 0);
-	return [`Digits · ${date}`, ...rows, `⭐ ${String(total)}/15 · ${levelFor(total)}`, LINK].join(
-		'\n'
-	);
+	const facts = `${String(total)} of 15 stars · ${levelFor(total)}`;
+	return [`Digits · ${date}`, ...rows, facts, LINK].join('\n');
 }
 
 /** A sheet the player closed, or a second tap while one is open. */
