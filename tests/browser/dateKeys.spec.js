@@ -53,3 +53,35 @@ test('daily puzzles keep seeded number lists and use quality-checked targets', a
 	await page.reload();
 	await expect(page.locator('.puzzle-tab')).toHaveText(['51', '106', '294', '338', '404']);
 });
+
+test('midnight between module load and board mount still saves under puzzleDay', async ({
+	page
+}) => {
+	await page.addInitScript(() => {
+		const RealDate = Date;
+		const beforeMidnight = new RealDate(2026, 9, 1, 23, 59, 59).getTime();
+		const afterMidnight = new RealDate(2026, 9, 2, 0, 0, 1).getTime();
+		let calls = 0;
+		class ClockDate extends RealDate {
+			/** @param {...unknown} args */
+			constructor(...args) {
+				if (args.length === 0) {
+					super(calls++ === 0 ? beforeMidnight : afterMidnight);
+				} else {
+					super(.../** @type {[number]} */ (args));
+				}
+			}
+		}
+		globalThis.Date = /** @type {DateConstructor} */ (/** @type {unknown} */ (ClockDate));
+	});
+	await page.goto('/');
+	await expect(page.locator('.puzzle-tab')).toHaveText(['51', '106', '294', '338', '404']);
+	await page.getByRole('button', { name: 'Show Solution' }).click();
+	await expect(page.getByText('Our Solution', { exact: true })).toBeVisible();
+	const keys = await page.evaluate(() => ({
+		yesterday: localStorage.getItem('digits:20261001'),
+		today: localStorage.getItem('digits:20261002')
+	}));
+	expect(keys.yesterday).not.toBeNull();
+	expect(keys.today).toBeNull();
+});

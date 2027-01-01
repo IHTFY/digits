@@ -1,6 +1,6 @@
 <script>
 	import { currentPuzzleIndex, puzzleData } from '#lib/stores.js';
-	import { getDateSeed, levelFor } from '#lib/utils.js';
+	import { getDateSeed, levelFor, puzzleDay } from '#lib/utils.js';
 	import { mergeSavedGames, parseTabIndex, restoreSavedGame } from '#lib/savedGame.js';
 	import { removeOldDays } from '#lib/dayStorage.js';
 	import { ChevronRight } from '@lucide/svelte';
@@ -14,7 +14,7 @@
 	let { onresults } = $props();
 
 	let ready = $state(false);
-	const dateSeed = getDateSeed();
+	const dateSeed = getDateSeed(puzzleDay);
 	// Namespacing avoids collisions with old numeric keys from a different month.
 	const storageKey = `digits:${dateSeed}`;
 	// The tab being played lives beside the day's save, so a new day starts on the first one.
