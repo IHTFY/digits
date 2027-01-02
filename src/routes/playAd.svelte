@@ -45,6 +45,7 @@
 		const retry = again;
 		again = false;
 		if (answer) recordAnswer(answer);
+		else if (adFreeTokens()) buyer = true;
 		if (answer || retry) recheckBuyer();
 	}
 
@@ -129,7 +130,12 @@
 	let box = $state();
 	let opened = 0;
 	$effect(() => {
-		if (box) showPlayAd(box, `play/${++opened}`);
+		if (!box) return;
+		if (asking) {
+			buyer = true;
+			return;
+		}
+		showPlayAd(box, `play/${++opened}`);
 	});
 
 	// The instructions dialog and its backdrop stop 150 px short of the ad.

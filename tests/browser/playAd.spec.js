@@ -140,6 +140,13 @@ test('hiding the play rail mid-session clears --play-ad-right so instructions st
 	await expect(page.locator('aside.play-ad')).toHaveCount(0);
 });
 
+/** @param {import('@playwright/test').Page} page */
+const getAdShows = (page) =>
+	page.evaluate(() => {
+		const win = /** @type {Window & { __adShows?: string[] }} */ (/** @type {unknown} */ (window));
+		return win.__adShows ?? [];
+	});
+
 test('a rejected mid-session token keeps the existing play rail mounted without requesting a second ad', async ({
 	page
 }) => {
@@ -160,13 +167,6 @@ test('a rejected mid-session token keeps the existing play rail mounted without 
 	await page.goto('/');
 	await expect(page.locator('aside.play-ad')).toBeVisible();
 	await page.keyboard.press('Tab');
-	const getShows = () =>
-		page.evaluate(() => {
-			const win = /** @type {Window & { __adShows?: string[] }} */ (
-				/** @type {unknown} */ (window)
-			);
-			return win.__adShows ?? [];
-		});
 	const getChecks = () =>
 		page.evaluate(() => {
 			const win = /** @type {Window & { __adFreeChecks?: number }} */ (
@@ -174,7 +174,7 @@ test('a rejected mid-session token keeps the existing play rail mounted without 
 			);
 			return win.__adFreeChecks ?? 0;
 		});
-	await expect.poll(getShows).toEqual(['play/1']);
+	await expect.poll(() => getAdShows(page)).toEqual(['play/1']);
 
 	await page.evaluate(() => {
 		localStorage.setItem('ihtfy-ad-free', 'invalid-token');
@@ -182,5 +182,73 @@ test('a rejected mid-session token keeps the existing play rail mounted without 
 	});
 	await expect.poll(getChecks).toBe(1);
 	await expect(page.locator('aside.play-ad')).toBeVisible();
-	expect(await getShows()).toEqual(['play/1']);
+	expect(await getAdShows(page)).toEqual(['play/1']);
+});
+
+test('a failed mid-session check hides the play rail and keeps it hidden across puzzle switches', async ({
+	page
+}) => {
+	await page.route('https://ihtfy.com/**', (route) =>
+		route.fulfill({ contentType: 'text/javascript', body: '' })
+	);
+	await page.setViewportSize({ width: 1536, height: 864 });
+	await page.goto('/');
+	await expect(page.locator('aside.play-ad')).toBeVisible();
+
+	await page.evaluate(() => {
+		localStorage.setItem('ihtfy-ad-free', 'token');
+		window.dispatchEvent(new Event('focus'));
+	});
+	await expect(page.locator('aside.play-ad')).toHaveCount(0);
+
+	await page.locator('.puzzle-tab').nth(1).click();
+	await expect(page.locator('aside.play-ad')).toHaveCount(0);
+});
+
+test('resizing across a breakpoint during a pending mid-session check drops the new box until verified', async ({
+	page
+}) => {
+	await page.route('https://ihtfy.com/**', (route) =>
+		route.fulfill({
+			contentType: 'text/javascript',
+			body: `
+				window.__adShows = [];
+				window.__resolveAdFree = null;
+				window.ihtfyAds = {
+					show(box, key) { window.__adShows.push(key); },
+					adFree: () => new Promise((resolve) => { window.__resolveAdFree = resolve; })
+				};
+			`
+		})
+	);
+	await page.setViewportSize({ width: 1536, height: 864 });
+	await page.goto('/');
+	await expect(page.locator('aside.play-ad')).toBeVisible();
+	await page.keyboard.press('Tab');
+	await expect.poll(() => getAdShows(page)).toEqual(['play/1']);
+
+	await page.evaluate(() => {
+		localStorage.setItem('ihtfy-ad-free', 'pending-token');
+		window.dispatchEvent(new Event('focus'));
+	});
+	await page.waitForFunction(() =>
+		Boolean(
+			/** @type {Window & { __resolveAdFree?: unknown }} */ (/** @type {unknown} */ (window))
+				.__resolveAdFree
+		)
+	);
+
+	// Crossing from 160x600 to 300x600 during the pending check must hide the rail and not call show().
+	await page.setViewportSize({ width: 1920, height: 1080 });
+	await expect(page.locator('aside.play-ad')).toHaveCount(0);
+	expect(await getAdShows(page)).toEqual(['play/1']);
+
+	// Once rejected, one 300x600 box mounts.
+	await page.evaluate(() => {
+		const win = /** @type {Window & { __resolveAdFree?: (v: boolean) => void }} */ (
+			/** @type {unknown} */ (window)
+		);
+		win.__resolveAdFree?.(false);
+	});
+	await expect(page.locator('[data-ad-size="300x600"]')).toBeVisible();
 });
