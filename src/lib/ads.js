@@ -42,29 +42,61 @@ const load = () =>
 		const script = document.createElement('script');
 		script.async = true;
 		script.src = LOADER;
-		script.addEventListener('load', () => resolve());
-		script.addEventListener('error', () => {
+		const fail = () => {
 			script.remove();
 			loader = null;
 			reject(new Error('The ad loader did not load'));
+		};
+		script.addEventListener('load', () => {
+			// A blocker can answer with an empty script.
+			if (typeof window.ihtfyAds?.show !== 'function') return fail();
+			resolve();
 		});
+		script.addEventListener('error', fail);
 		document.head.appendChild(script);
 	}));
 
-/** Whether this browser holds an ad-free token, unchecked; the loader checks it. */
-export function mayBeAdFree() {
-	let held = false;
+/**
+ * Every ad-free token this browser holds, unchecked, as one sorted JSON string,
+ * or '' with none. The shared loader checks both localStorage and cookies.
+ */
+export function adFreeTokens() {
+	/** @type {Set<string>} */
+	const tokens = new Set();
 	try {
-		held = !!localStorage.getItem('ihtfy-ad-free');
+		const stored = localStorage.getItem('ihtfy-ad-free');
+		if (stored) tokens.add(stored);
 	} catch {
 		// Storage off: the cookie may still hold the token.
 	}
 	try {
-		held ||= /(?:^|;\s*)ihtfy-ad-free=/.test(document.cookie);
+		for (const [, token] of document.cookie.matchAll(/(?:^|;\s*)ihtfy-ad-free=([^;]+)/g))
+			tokens.add(token);
 	} catch {
 		// Cookies off too: treat the visitor as having no token.
 	}
-	return held;
+	return tokens.size ? JSON.stringify([...tokens].sort((a, b) => a.localeCompare(b))) : '';
+}
+
+/** Whether this browser holds an ad-free token, unchecked; the loader checks it. */
+export const mayBeAdFree = () => adFreeTokens() !== '';
+
+/**
+ * The shared loader's answer on the tokens held when it looked: whether they
+ * count. Resolves to null when the check cannot finish (the loader failed to
+ * load or threw), so the caller can ask again later.
+ * @returns {Promise<{ tokens: string, free: boolean } | null>}
+ */
+export function checkAdFree() {
+	return load()
+		.then(() => {
+			if (typeof window.ihtfyAds?.adFree !== 'function') return null;
+			const tokens = adFreeTokens();
+			return Promise.resolve(window.ihtfyAds.adFree()).then((free) =>
+				typeof free === 'boolean' ? { tokens, free } : null
+			);
+		})
+		.catch(() => null);
 }
 
 /**
@@ -72,11 +104,7 @@ export function mayBeAdFree() {
  * to load counts as yes, since no ad could load then either.
  * @returns {Promise<boolean>}
  */
-export const confirmAdFree = () =>
-	load().then(
-		() => window.ihtfyAds.adFree(),
-		() => true
-	);
+export const confirmAdFree = () => checkAdFree().then((answer) => answer?.free ?? true);
 
 /** Loads the loader now if this browser holds an ad-free token, so it can hide every ad box. */
 export function loadForBuyer() {
@@ -97,12 +125,13 @@ export function showAd(box, key, mayShow = () => true) {
 	return load().then(
 		() => {
 			// Off the page, or left out by the styles: either way the box has no width, and gets no ad.
-			if (!box.offsetWidth || !mayShow()) return false;
+			if (!box.offsetWidth || !mayShow() || typeof window.ihtfyAds?.show !== 'function')
+				return false;
 			try {
 				window.ihtfyAds.show(box, key);
 				return true;
 			} catch {
-				// The loader loaded without defining its ad code.
+				// The loader threw while placing the ad.
 				return false;
 			}
 		},
