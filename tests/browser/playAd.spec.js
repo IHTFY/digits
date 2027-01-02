@@ -71,3 +71,62 @@ for (const [width, height, size] of sizes) {
 		else await expect(page.locator('[data-ad-size]')).toHaveCount(0);
 	});
 }
+
+test('hiding the play rail mid-session clears --play-ad-right so instructions stay on screen across resizes', async ({
+	page
+}) => {
+	await page.route('https://ihtfy.com/**', (route) =>
+		route.fulfill({
+			contentType: 'text/javascript',
+			body: 'window.ihtfyAds = { show() {}, adFree: async () => true };'
+		})
+	);
+	await page.setViewportSize({ width: 1536, height: 864 });
+	await page.goto('/');
+	await expect(page.locator('[data-ad-size="160x600"]')).toBeVisible();
+	await expect
+		.poll(() =>
+			page.evaluate(() => document.documentElement.style.getPropertyValue('--play-ad-right'))
+		)
+		.not.toBe('');
+
+	// Simulate the shared ad loader hiding the rail on a mid-session purchase before focus/storage fires.
+	await page.evaluate(() => {
+		const aside = /** @type {HTMLElement | null} */ (document.querySelector('aside.play-ad'));
+		aside?.style.setProperty('display', 'none', 'important');
+	});
+	await page.setViewportSize({ width: 1500, height: 864 });
+
+	// --play-ad-right must be cleared rather than collapsing dialog#instructions to clientWidth + 150px.
+	await expect
+		.poll(() =>
+			page.evaluate(() => document.documentElement.style.getPropertyValue('--play-ad-right'))
+		)
+		.toBe('');
+
+	// Opening How to Play must show the dialog centered and fully on screen.
+	await page.getByRole('button', { name: 'Menu' }).click();
+	await page.getByRole('button', { name: 'How to Play' }).click();
+	const dialog = page.locator('dialog#instructions');
+	await expect(dialog).toBeVisible();
+	const box = await dialog.boundingBox();
+	expect(box).not.toBeNull();
+	expect(box?.width ?? 0).toBeGreaterThan(200);
+	expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+	await page.keyboard.press('Escape');
+
+	// Returning to the tab with a newly stored ad-free token unmounts the rail cleanly.
+	await page.evaluate(() => {
+		localStorage.setItem('ihtfy-ad-free', 'token');
+		window.dispatchEvent(new Event('focus'));
+	});
+	await expect(page.locator('aside.play-ad')).toHaveCount(0);
+
+	// Clearing site data after confirmation keeps the rail unmounted for the life of the page.
+	await page.waitForFunction(() => window.ihtfyAds);
+	await page.evaluate(() => {
+		localStorage.removeItem('ihtfy-ad-free');
+		window.dispatchEvent(new Event('focus'));
+	});
+	await expect(page.locator('aside.play-ad')).toHaveCount(0);
+});

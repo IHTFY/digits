@@ -271,3 +271,18 @@ test('confirmAdFree keeps the box hidden when the loader fails to load', async (
 	scripts[0].dispatchEvent(new Event('error'));
 	assert.equal(await answer, true);
 });
+
+test('confirmAdFree resolves true without throwing when the loader script is empty and retries later', async () => {
+	delete (/** @type {any} */ (globalThis).ihtfyAds);
+	const { confirmAdFree } = await loadAds();
+	const first = confirmAdFree();
+	assert.equal(scripts.length, 1);
+	scripts[0].dispatchEvent(new Event('load'));
+	assert.equal(await first, true);
+
+	/** @type {any} */ (globalThis).ihtfyAds = { show() {}, adFree: async () => false };
+	const second = confirmAdFree();
+	assert.equal(scripts.length, 2);
+	scripts[1].dispatchEvent(new Event('load'));
+	assert.equal(await second, false);
+});
