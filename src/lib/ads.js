@@ -92,10 +92,9 @@ export function checkAdFree() {
 		.then(() => {
 			if (typeof window.ihtfyAds?.adFree !== 'function') return null;
 			const tokens = adFreeTokens();
-			return Promise.resolve(window.ihtfyAds.adFree()).then((free) => ({
-				tokens,
-				free
-			}));
+			return Promise.resolve(window.ihtfyAds.adFree()).then((free) =>
+				typeof free === 'boolean' ? { tokens, free } : null
+			);
 		})
 		.catch(() => null);
 }

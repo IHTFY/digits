@@ -286,3 +286,13 @@ test('confirmAdFree resolves true without throwing when the loader script is emp
 	scripts[1].dispatchEvent(new Event('load'));
 	assert.equal(await second, false);
 });
+
+test('checkAdFree returns null and confirmAdFree returns true when adFree resolves to a non-boolean', async () => {
+	/** @type {any} */ (globalThis).ihtfyAds = { show() {}, adFree() {} };
+	const { checkAdFree, confirmAdFree } = await loadAds();
+	const checked = checkAdFree();
+	assert.equal(scripts.length, 1);
+	scripts[0].dispatchEvent(new Event('load'));
+	assert.equal(await checked, null);
+	assert.equal(await confirmAdFree(), true);
+});

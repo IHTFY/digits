@@ -18,8 +18,8 @@
 	// A token the loader rejects brings the box back; a purchase in another tab
 	// removes the rail when the player returns.
 	let checkedTokens = '';
-	/** @type {boolean | undefined} */
-	let checkedAnswer;
+	/** @type {boolean | null} */
+	let checkedAnswer = null;
 	// The loader's ad-free CSS rule lasts for the page, so this does too.
 	let confirmedBuyer = false;
 	let asking = '';
@@ -58,6 +58,14 @@
 		checkAdFree().then((answer) => finishCheck(held, answer));
 	}
 
+	/** @param {string} held */
+	function checkPending(held) {
+		// Keep an already-mounted rail in place while checking a newly detected token so a
+		// rejected token does not unmount and immediately request another ad.
+		if (!box) buyer = true;
+		requestCheck(held);
+	}
+
 	function recheckBuyer() {
 		if (disposed) return;
 		if (confirmedBuyer) {
@@ -69,12 +77,11 @@
 			buyer = false;
 			return;
 		}
-		if (held === checkedTokens && checkedAnswer !== undefined) {
+		if (held === checkedTokens && checkedAnswer !== null) {
 			buyer = checkedAnswer;
 			return;
 		}
-		buyer = true;
-		requestCheck(held);
+		checkPending(held);
 	}
 
 	$effect(() => {
@@ -111,7 +118,7 @@
 		/** @type {number | undefined} */
 		let previous;
 		return currentPuzzleIndex.subscribe((index) => {
-			if (previous !== undefined && index !== previous && playAdDue()) round++;
+			if (previous !== undefined && index !== previous && !asking && playAdDue()) round++;
 			previous = index;
 		});
 	});

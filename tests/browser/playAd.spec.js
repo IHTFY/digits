@@ -95,9 +95,16 @@ test('hiding the play rail mid-session clears --play-ad-right so instructions st
 		const aside = /** @type {HTMLElement | null} */ (document.querySelector('aside.play-ad'));
 		aside?.style.setProperty('display', 'none', 'important');
 	});
+	// Observing the aside clears --play-ad-right immediately, before any viewport resize.
+	await expect
+		.poll(() =>
+			page.evaluate(() => document.documentElement.style.getPropertyValue('--play-ad-right'))
+		)
+		.toBe('');
+
 	await page.setViewportSize({ width: 1500, height: 864 });
 
-	// --play-ad-right must be cleared rather than collapsing dialog#instructions to clientWidth + 150px.
+	// --play-ad-right must stay cleared rather than collapsing dialog#instructions to clientWidth + 150px.
 	await expect
 		.poll(() =>
 			page.evaluate(() => document.documentElement.style.getPropertyValue('--play-ad-right'))
@@ -113,6 +120,8 @@ test('hiding the play rail mid-session clears --play-ad-right so instructions st
 	expect(box).not.toBeNull();
 	expect(box?.width ?? 0).toBeGreaterThan(200);
 	expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+	const centerX = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+	expect(Math.abs(centerX - 750)).toBeLessThan(20);
 	await page.keyboard.press('Escape');
 
 	// Returning to the tab with a newly stored ad-free token unmounts the rail cleanly.
@@ -129,4 +138,49 @@ test('hiding the play rail mid-session clears --play-ad-right so instructions st
 		window.dispatchEvent(new Event('focus'));
 	});
 	await expect(page.locator('aside.play-ad')).toHaveCount(0);
+});
+
+test('a rejected mid-session token keeps the existing play rail mounted without requesting a second ad', async ({
+	page
+}) => {
+	await page.route('https://ihtfy.com/**', (route) =>
+		route.fulfill({
+			contentType: 'text/javascript',
+			body: `
+				window.__adShows = [];
+				window.__adFreeChecks = 0;
+				window.ihtfyAds = {
+					show(box, key) { window.__adShows.push(key); },
+					adFree: async () => { window.__adFreeChecks += 1; return false; }
+				};
+			`
+		})
+	);
+	await page.setViewportSize({ width: 1536, height: 864 });
+	await page.goto('/');
+	await expect(page.locator('aside.play-ad')).toBeVisible();
+	await page.keyboard.press('Tab');
+	const getShows = () =>
+		page.evaluate(() => {
+			const win = /** @type {Window & { __adShows?: string[] }} */ (
+				/** @type {unknown} */ (window)
+			);
+			return win.__adShows ?? [];
+		});
+	const getChecks = () =>
+		page.evaluate(() => {
+			const win = /** @type {Window & { __adFreeChecks?: number }} */ (
+				/** @type {unknown} */ (window)
+			);
+			return win.__adFreeChecks ?? 0;
+		});
+	await expect.poll(getShows).toEqual(['play/1']);
+
+	await page.evaluate(() => {
+		localStorage.setItem('ihtfy-ad-free', 'invalid-token');
+		window.dispatchEvent(new Event('focus'));
+	});
+	await expect.poll(getChecks).toBe(1);
+	await expect(page.locator('aside.play-ad')).toBeVisible();
+	expect(await getShows()).toEqual(['play/1']);
 });
